@@ -13,9 +13,11 @@ import {
   campaignSpans,
   financePromoSummary,
   summarizePromotions,
+  summarizeVouchers,
   type CampaignLogRow,
   type PromoReportOrder,
   type PromotionRow,
+  type VoucherRow,
 } from "./promo-report.ts";
 
 const SEP_LOG: CampaignLogRow[] = [
@@ -286,5 +288,89 @@ describe("financePromoSummary — санхүүгийн задаргааны мө
     const listGoods = goods + s.priceDiscount;
     assert.equal(listGoods, 4_800 * 10 + 10_000);
     assert.equal(listGoods - s.priceDiscount, goods);
+  });
+});
+
+describe("summarizeVouchers — эрхийн бичгээр авсан бараа", () => {
+  // Бодит #10340: S9TGR6PP 200,000₮-өөс 199,300₮ — бараа 168,500 + хүргэлт 28,000 + НӨАТ 2,800
+  const item = (id: string, qty: number, unit: number) => ({
+    product_id: id,
+    product_name: id,
+    product_sku: id,
+    quantity: qty,
+    unit_price: unit,
+    list_price: null,
+    sale_campaign: null,
+  });
+  const order: PromoReportOrder = {
+    id: "o1",
+    created_at: "2026-11-09T12:45:20Z",
+    discount: 0,
+    shipping: 28000,
+    tax: 2800,
+    items: [item("smoothie", 6, 3000), item("cucumber", 2, 11000), item("rest", 1, 128500)],
+  };
+  const voucher: VoucherRow = {
+    id: "v1",
+    code: "S9TGR6PP",
+    amount: 200000,
+    note: "Эрхийн бичиг 200,000₮",
+    is_active: true,
+    created_at: "2026-11-09T04:17:28Z",
+    ends_at: "2026-12-31T15:59:59Z",
+  };
+  const NOV_1_15 = { start: Date.parse("2026-10-31T16:00:00Z"), end: Date.parse("2026-11-15T16:00:00Z") };
+  const NOV_16_30 = { start: NOV_1_15.end, end: Date.parse("2026-11-30T16:00:00Z") };
+
+  test("хүргэлтийг эхэлж хааж, үлдсэнийг бараанд — нийлбэр яг тэнцэнэ", () => {
+    const [v] = summarizeVouchers({
+      vouchers: [voucher],
+      uses: [{ voucher_id: "v1", order_id: "o1", amount: 199300, cancelled: false }],
+      orders: [order],
+      period: NOV_1_15,
+    });
+    assert.equal(v.orders, 1);
+    assert.equal(v.quantity, 9);
+    assert.equal(v.shippingVoucherPaid, 30800);
+    assert.equal(v.voucherPaid, 199300);
+    assert.equal(v.amount, 199300);
+    assert.equal(v.balance, 700);
+    assert.equal(v.products.reduce((s, p) => s + p.voucherPaid, 0), 168500);
+    assert.equal(v.products.find((p) => p.sku === "smoothie")?.voucherPaid, 18000);
+  });
+
+  test("хэсэгчилсэн: хүргэлт бүрэн, бараа хувиар", () => {
+    const [v] = summarizeVouchers({
+      vouchers: [voucher],
+      uses: [{ voucher_id: "v1", order_id: "o1", amount: 50000, cancelled: false }],
+      orders: [order],
+      period: NOV_1_15,
+    });
+    assert.equal(v.shippingVoucherPaid, 30800);
+    assert.equal(v.products.reduce((s, p) => s + p.voucherPaid, 0), 19200);
+    assert.equal(v.voucherPaid, 50000);
+    assert.equal(v.balance, 150000);
+  });
+
+  test("хугацаанд ашиглаагүй ч идэвхтэй бол харагдана; цуцлагдсан нь үлдэгдэлд буцна", () => {
+    const [v] = summarizeVouchers({
+      vouchers: [voucher],
+      uses: [{ voucher_id: "v1", order_id: "o1", amount: 199300, cancelled: true }],
+      orders: [],
+      period: NOV_16_30,
+    });
+    assert.equal(v.orders, 0);
+    assert.equal(v.voucherPaid, 0);
+    assert.equal(v.balance, 200000);
+  });
+
+  test("идэвхгүй, ашиглаагүй бол гарахгүй", () => {
+    const r = summarizeVouchers({
+      vouchers: [{ ...voucher, is_active: false }],
+      uses: [],
+      orders: [],
+      period: NOV_16_30,
+    });
+    assert.equal(r.length, 0);
   });
 });

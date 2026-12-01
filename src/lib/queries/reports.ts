@@ -34,6 +34,8 @@ import {
   type PromoReportOrder,
   type PromotionRow,
   type RedemptionRow,
+  type VoucherRow,
+  type VoucherUseRow,
 } from "@/lib/promo-report";
 
 export type { DailyRevenue };
@@ -71,6 +73,8 @@ export async function getReports(period: ReportPeriod): Promise<ReportsData> {
     { data: staff },
     { data: promotions },
     { data: campaignLog },
+    { data: vouchers },
+    { data: voucherUses },
   ] = await Promise.all([
       supabase
         .from("orders")
@@ -95,6 +99,11 @@ export async function getReports(period: ReportPeriod): Promise<ReportsData> {
       supabase
         .from("sale_campaign_log")
         .select("code, name, brand_slug, percent, starts_at, ends_at, enabled, recorded_at"),
+      // Эрхийн бичиг — цөөхөн мөр; үлдэгдэлд бүх хэрэглээ хэрэгтэй
+      supabase
+        .from("gift_vouchers")
+        .select("id, code, amount, note, is_active, created_at, ends_at"),
+      supabase.from("gift_voucher_uses").select("voucher_id, order_id, amount"),
     ]);
 
   // Санхүүгийн тайлан — уншиж чадаагүйг "захиалга алга, ₮0" гэж харуулж
@@ -112,6 +121,21 @@ export async function getReports(period: ReportPeriod): Promise<ReportsData> {
         .select("promo_id, order_id, discount")
         .in("order_id", orderIds)
     : { data: [] };
+
+  // Эрхийн бичгийн үлдэгдэл — цуцлагдсан захиалгын хэрэглээ тооцогдохгүй
+  const useOrderIds = [...new Set((voucherUses ?? []).map((u) => u.order_id))];
+  const { data: useOrders } = useOrderIds.length
+    ? await supabase.from("orders").select("id, status").in("id", useOrderIds)
+    : { data: [] };
+  const cancelledIds = new Set(
+    (useOrders ?? []).filter((o) => o.status === "cancelled").map((o) => o.id),
+  );
+  const uses: VoucherUseRow[] = (voucherUses ?? []).map((u) => ({
+    voucher_id: u.voucher_id,
+    order_id: u.order_id,
+    amount: Number(u.amount),
+    cancelled: cancelledIds.has(u.order_id),
+  }));
 
   const staffIds = new Set((staff ?? []).map((s) => s.id));
   const raw = (orders ?? []) as unknown as (ReportOrder & { user_id: string | null })[];
@@ -139,6 +163,8 @@ export async function getReports(period: ReportPeriod): Promise<ReportsData> {
       promotions: (promotions ?? []) as PromotionRow[],
       redemptions: (redemptions ?? []) as RedemptionRow[],
       period: { start: since.getTime(), end: until.getTime() },
+      vouchers: (vouchers ?? []) as VoucherRow[],
+      voucherUses: uses,
     }),
   };
 }

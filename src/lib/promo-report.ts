@@ -29,6 +29,9 @@ export type PromoReportOrder = {
   id: string;
   created_at: string;
   discount: number;
+  /** Эрхийн бичгийн задаргаанд (хүргэлтийг эхэлж хаадаг) */
+  shipping?: number;
+  tax?: number;
   items: PromoReportItem[];
 };
 
@@ -88,7 +91,149 @@ export type PromoReport = {
   entries: PromoEntry[];
   /** Бүх урамшууллын нийт хөнгөлөлт */
   totalDiscount: number;
+  /** Эрхийн бичиг — хөнгөлөлт биш, төлбөрийн хэрэгсэл тул тусдаа */
+  vouchers: VoucherEntry[];
 };
+
+// ---------------------------------------------------------------------------
+// Эрхийн бичиг (gift voucher)
+// ---------------------------------------------------------------------------
+
+export type VoucherRow = {
+  id: string;
+  code: string;
+  amount: number;
+  note: string | null;
+  is_active: boolean;
+  created_at: string;
+  ends_at: string | null;
+};
+
+/** gift_voucher_uses — cancelled нь захиалга цуцлагдсан эсэх (үлдэгдэлд) */
+export type VoucherUseRow = {
+  voucher_id: string;
+  order_id: string;
+  amount: number;
+  cancelled: boolean;
+};
+
+export type VoucherProductRow = {
+  name: string;
+  sku: string | null;
+  quantity: number;
+  /** Барааны дүн (захиалгын үнээр) */
+  amount: number;
+  /** Үүнээс эрхийн бичгээр төлсөн */
+  voucherPaid: number;
+};
+
+export type VoucherEntry = {
+  key: string;
+  code: string;
+  name: string;
+  /** Эрхийн бичгийн нийт дүн */
+  faceValue: number;
+  /** Одоогийн үлдэгдэл (цуцлагдаагүй бүх хэрэглээг хассан) */
+  balance: number;
+  startsAt: string;
+  endsAt: string | null;
+  orders: number;
+  quantity: number;
+  /** Бараа + хүргэлтийн нийт дүн */
+  amount: number;
+  /** Хугацаанд эрхийн бичгээр төлсөн */
+  voucherPaid: number;
+  /** Хүргэлт (НӨАТ орсон) */
+  shippingAmount: number;
+  shippingVoucherPaid: number;
+  products: VoucherProductRow[];
+};
+
+/**
+ * Эрхийн бичгээр юу авсныг бараагаар задлах.
+ *
+ * Хуваарилалт и-баримттай ижил (`splitVoucher`): эхлээд хүргэлтийг (НӨАТ-тай)
+ * хаана, үлдсэнийг барааны мөрийн дүнгийн харьцаагаар — нийлбэр нь
+ * эрхийн бичгийн хэрэглээтэй яг тэнцэнэ.
+ */
+export function summarizeVouchers(input: {
+  vouchers: VoucherRow[];
+  uses: VoucherUseRow[];
+  orders: PromoReportOrder[];
+  period: { start: number; end: number };
+}): VoucherEntry[] {
+  const { vouchers, uses, orders, period } = input;
+  const orderById = new Map(orders.map((o) => [o.id, o]));
+  const out: VoucherEntry[] = [];
+
+  for (const v of vouchers) {
+    const all = uses.filter((u) => u.voucher_id === v.id);
+    const spent = all.filter((u) => !u.cancelled).reduce((s, u) => s + Number(u.amount), 0);
+    const inPeriod = all.filter((u) => orderById.has(u.order_id));
+    const win = {
+      start: Date.parse(v.created_at),
+      end: v.ends_at ? Date.parse(v.ends_at) : Number.POSITIVE_INFINITY,
+    };
+    if (inPeriod.length === 0 && !(v.is_active && overlaps(win, period))) continue;
+
+    const products = new Map<string, VoucherProductRow>();
+    const orderIds = new Set<string>();
+    let shippingAmount = 0;
+    let shippingVoucherPaid = 0;
+
+    for (const u of inPeriod) {
+      const o = orderById.get(u.order_id)!;
+      orderIds.add(o.id);
+      const used = Number(u.amount);
+      const shipGross = Number(o.shipping ?? 0) + Number(o.tax ?? 0);
+      const fromShipping = Math.min(used, shipGross);
+      shippingAmount += shipGross;
+      shippingVoucherPaid += fromShipping;
+
+      const amounts = o.items.map((it) => Number(it.unit_price) * it.quantity);
+      const goods = amounts.reduce((s, a) => s + a, 0) - Number(o.discount);
+      const fromGoods = Math.min(used - fromShipping, Math.max(0, goods));
+      const shares = allocateByLargestRemainder(amounts, fromGoods);
+
+      o.items.forEach((it, k) => {
+        const key = it.product_id ?? it.product_sku ?? it.product_name;
+        const row = products.get(key) ?? {
+          name: it.product_name,
+          sku: it.product_sku,
+          quantity: 0,
+          amount: 0,
+          voucherPaid: 0,
+        };
+        row.quantity += it.quantity;
+        row.amount += amounts[k];
+        row.voucherPaid += shares[k];
+        products.set(key, row);
+      });
+    }
+
+    const list = [...products.values()].sort(
+      (a, b) => b.amount - a.amount || a.name.localeCompare(b.name),
+    );
+    const sum = (f: (p: VoucherProductRow) => number) => list.reduce((s, p) => s + f(p), 0);
+    out.push({
+      key: `voucher:${v.id}`,
+      code: v.code,
+      name: v.note?.trim() || "Эрхийн бичиг",
+      faceValue: Number(v.amount),
+      balance: Math.max(0, Number(v.amount) - spent),
+      startsAt: v.created_at,
+      endsAt: v.ends_at,
+      orders: orderIds.size,
+      quantity: sum((p) => p.quantity),
+      amount: sum((p) => p.amount) + shippingAmount,
+      voucherPaid: sum((p) => p.voucherPaid) + shippingVoucherPaid,
+      shippingAmount,
+      shippingVoucherPaid,
+      products: list,
+    });
+  }
+  return out;
+}
 
 /**
  * Санхүүгийн задаргаанд оруулах хураангуй.
@@ -240,6 +385,9 @@ export function summarizePromotions(input: {
   promotions: PromotionRow[];
   redemptions: RedemptionRow[];
   period: Window;
+  /** Эрхийн бичиг — өгөхгүй бол задаргаа гарахгүй */
+  vouchers?: VoucherRow[];
+  voucherUses?: VoucherUseRow[];
 }): PromoReport {
   const { orders, campaignLog, promotions, redemptions, period } = input;
   const spans = campaignSpans(campaignLog);
@@ -350,5 +498,11 @@ export function summarizePromotions(input: {
   return {
     entries,
     totalDiscount: entries.reduce((s, e) => s + e.discount, 0),
+    vouchers: summarizeVouchers({
+      vouchers: input.vouchers ?? [],
+      uses: input.voucherUses ?? [],
+      orders,
+      period,
+    }),
   };
 }

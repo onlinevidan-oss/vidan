@@ -1,6 +1,6 @@
 import { formatUbDate } from "@/lib/datetime";
 import { formatMnt } from "@/lib/utils";
-import type { PromoEntry, PromoReport } from "@/lib/promo-report";
+import type { PromoEntry, PromoReport, VoucherEntry } from "@/lib/promo-report";
 
 const TH =
   "px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-ink-500 whitespace-nowrap";
@@ -42,7 +42,7 @@ export function PromoReportSection({ report }: { report: PromoReport }) {
         </div>
       </div>
 
-      {report.entries.length === 0 ? (
+      {report.entries.length === 0 && report.vouchers.length === 0 ? (
         <div className="py-10 text-center text-sm text-ink-500">
           Энэ хугацаанд урамшуулал зарлагдаагүй
         </div>
@@ -51,6 +51,113 @@ export function PromoReportSection({ report }: { report: PromoReport }) {
           {report.entries.map((e) => (
             <PromoBlock key={e.key} e={e} />
           ))}
+          {report.vouchers.map((v) => (
+            <VoucherBlock key={v.key} v={v} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function voucherPeriodText(v: VoucherEntry): string {
+  const from = formatUbDate(v.startsAt, DATE_OPTS);
+  const to = v.endsAt ? formatUbDate(v.endsAt, DATE_OPTS) : "хугацаагүй";
+  return `${from} – ${to}`;
+}
+
+/** Эрхийн бичиг — хөнгөлөлт биш, төлбөр. Юу авсныг бараагаар задална */
+function VoucherBlock({ v }: { v: VoucherEntry }) {
+  return (
+    <div className="print-block">
+      <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-[14px] font-extrabold text-ink-900">{v.name}</span>
+            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700">
+              Эрхийн бичиг
+            </span>
+            <span className="text-[12px] text-ink-500">
+              {v.code} · {formatMnt(v.faceValue)}
+            </span>
+          </div>
+          <div className="mt-1 text-[12px] text-ink-500">
+            Хугацаа: <b className="text-ink-900">{voucherPeriodText(v)}</b>
+            {" · "}Үлдэгдэл: <b className="text-ink-900">{formatMnt(v.balance)}</b>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-4 text-right text-[12px] text-ink-500">
+          <div>
+            <div>Захиалга</div>
+            <div className="font-display text-[15px] font-extrabold text-ink-900">{v.orders}</div>
+          </div>
+          <div>
+            <div>Ширхэг</div>
+            <div className="font-display text-[15px] font-extrabold text-ink-900">{qty(v.quantity)}</div>
+          </div>
+          <div>
+            <div>Эрхийн бичгээр</div>
+            <div className="font-display text-[15px] font-extrabold text-brand-600">
+              {formatMnt(v.voucherPaid)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {v.orders === 0 ? (
+        <div className="px-5 py-4 text-[13px] text-ink-500">Энэ хугацаанд ашиглагдаагүй</div>
+      ) : (
+        <div className="overflow-x-auto px-2 pb-3 pt-2">
+          <table className="w-full min-w-[620px]">
+            <thead className="bg-ink-100/60">
+              <tr>
+                <th className={`${TH} w-10`}>№</th>
+                <th className={TH}>Эрхийн бичгээр авсан бараа</th>
+                <th className={TH}>SKU</th>
+                <th className={`${TH} text-right`}>Ширхэг</th>
+                <th className={`${TH} text-right`}>Дүн</th>
+                <th className={`${TH} text-right`}>Эрхийн бичгээр</th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.products.map((p, i) => (
+                <tr key={`${p.sku}-${i}`} className="border-t border-ink-100">
+                  <td className={`${TD} tabular-nums text-ink-500`}>{i + 1}</td>
+                  <td className={`${TD} font-semibold text-ink-900`}>{p.name}</td>
+                  <td className={`${TD} whitespace-nowrap text-[12px] text-ink-500`}>{p.sku}</td>
+                  <td className={TD_NUM}>{qty(p.quantity)}</td>
+                  <td className={TD_NUM}>{formatMnt(p.amount)}</td>
+                  <td className={`${TD_NUM} font-display font-extrabold text-ink-900`}>
+                    {formatMnt(p.voucherPaid)}
+                  </td>
+                </tr>
+              ))}
+              {v.shippingAmount > 0 && (
+                <tr className="border-t border-ink-100">
+                  <td className={TD} />
+                  <td className={`${TD} font-semibold text-ink-900`}>Хүргэлт (НӨАТ орсон)</td>
+                  <td className={TD} />
+                  <td className={TD} />
+                  <td className={TD_NUM}>{formatMnt(v.shippingAmount)}</td>
+                  <td className={`${TD_NUM} font-display font-extrabold text-ink-900`}>
+                    {formatMnt(v.shippingVoucherPaid)}
+                  </td>
+                </tr>
+              )}
+              <tr className="border-t-2 border-ink-200 bg-ink-100/50">
+                <td className={TD} />
+                <td className={`${TD} font-display font-extrabold text-ink-900`}>НИЙТ</td>
+                <td className={TD} />
+                <td className={`${TD_NUM} font-display font-black text-ink-900`}>{qty(v.quantity)}</td>
+                <td className={`${TD_NUM} font-display font-black text-ink-900`}>
+                  {formatMnt(v.amount)}
+                </td>
+                <td className={`${TD_NUM} font-display font-black text-brand-600`}>
+                  {formatMnt(v.voucherPaid)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       )}
     </div>
