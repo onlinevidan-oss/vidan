@@ -26,7 +26,10 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // Vercel-ийн оновчлогчийн оронд Supabase-ийн хувиргагч (см. image-loader.ts).
+    // Үнэгүй хязгаар 11-02-нд дуусч, кэшгүй өргөн бүр 402 буцаадаг болсон.
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
     minimumCacheTTL: 86400,
     remotePatterns: [
       {
