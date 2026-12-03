@@ -12,6 +12,9 @@ import { HeroCarousel } from "@/components/customer/HeroCarousel";
 import type { Metadata } from "next";
 import { ViewItemListEvent } from "@/components/analytics/EcommerceEvents";
 import { FRUIT_BRAND, FRUIT_PREVIEW, FRUIT_VARIETIES } from "@/lib/fruit-preview";
+import { activeSeason } from "@/lib/season";
+import { NewYearBanner } from "@/components/customer/seasonal/NewYearBanner";
+import { FirstSnow } from "@/components/customer/seasonal/FirstSnow";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -24,9 +27,17 @@ export default async function HomePage() {
     getNewArrivals(4),
     getPublicHeroSlides(),
   ]);
+  // Баярын чимэглэл огноогоор (УБ) өөрөө асч унтарна — lib/season.ts
+  const season = activeSeason();
 
   return (
     <>
+      {season?.id === "new-year" && (
+        <>
+          <FirstSnow />
+          <NewYearBanner season={season} />
+        </>
+      )}
       <ViewItemListEvent listId="featured" listName="Онцлох бүтээгдэхүүн" items={featured.map((product) => ({ item_id: product.id, item_name: product.name_mn, item_category: product.category?.name_mn ?? undefined, price: Number(product.price), quantity: 1 }))} />
       <ViewItemListEvent listId="new_arrivals" listName="Шинээр нэмэгдсэн" items={newArrivals.map((product) => ({ item_id: product.id, item_name: product.name_mn, item_category: product.category?.name_mn ?? undefined, price: Number(product.price), quantity: 1 }))} />
       {/* ============ HERO CAROUSEL ============ */}
