@@ -124,7 +124,7 @@ export const getCategoryBySlug = cache(async (slug: string) => {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("categories")
-    .select("id, name_mn, name_en, slug, emoji, color_gradient")
+    .select("id, name_mn, name_en, slug, emoji, color_gradient, intro_mn, meta_description")
     .eq("slug", slug)
     .eq("is_active", true)
     .maybeSingle();

@@ -49,6 +49,39 @@ export function CategoryForm({
         />
       </div>
 
+      {/* Хайлтад зориулсан контент — 8 ангилал ижил текстгүй байх зорилготой */}
+      <div className="space-y-4 rounded-xl border border-ink-200 bg-cream/40 p-4">
+        <div>
+          <label className="mb-1 block text-[13px] font-bold text-ink-700">
+            Хуудасны танилцуулга
+          </label>
+          <textarea
+            name="intro_mn"
+            rows={6}
+            defaultValue={category?.intro_mn ?? ""}
+            placeholder="Энэ ангилал юу агуулдаг, хэрхэн хийгддэг, юунд анхаарах вэ…"
+            className="w-full rounded-[10px] border-[1.5px] border-ink-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500"
+          />
+          <p className="mt-1 text-xs text-ink-500">
+            Ангиллын хуудасны дээр гарна. Хоосон мөр үлдээж догол мөр салгана.
+            Бөглөөгүй бол ерөнхий нэг өгүүлбэр гарна.
+          </p>
+        </div>
+        <div>
+          <label className="mb-1 block text-[13px] font-bold text-ink-700">
+            Хайлтад харагдах тайлбар
+          </label>
+          <textarea
+            name="meta_description"
+            rows={2}
+            defaultValue={category?.meta_description ?? ""}
+            placeholder="Google-ийн хайлтын үр дүнд гарах 1-2 өгүүлбэр"
+            className="w-full rounded-[10px] border-[1.5px] border-ink-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500"
+          />
+          <p className="mt-1 text-xs text-ink-500">150-160 тэмдэгт орчим байвал бүтэн харагдана.</p>
+        </div>
+      </div>
+
       <div className="flex flex-wrap gap-6">
         <label className="flex cursor-pointer items-center gap-2.5">
           <input

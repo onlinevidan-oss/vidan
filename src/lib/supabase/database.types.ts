@@ -25,6 +25,7 @@ export type Database = {
           label: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail: string
@@ -68,6 +69,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           card_from?: string | null
           card_to?: string | null
@@ -100,21 +102,26 @@ export type Database = {
           created_at: string
           emoji: string | null
           id: string
+          intro_mn: string | null
           is_active: boolean
           is_featured: boolean
+          meta_description: string | null
           name_en: string | null
           name_mn: string
           parent_id: string | null
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           color_gradient?: string | null
           created_at?: string
           emoji?: string | null
           id?: string
+          intro_mn?: string | null
           is_active?: boolean
           is_featured?: boolean
+          meta_description?: string | null
           name_en?: string | null
           name_mn: string
           parent_id?: string | null
@@ -126,8 +133,10 @@ export type Database = {
           created_at?: string
           emoji?: string | null
           id?: string
+          intro_mn?: string | null
           is_active?: boolean
           is_featured?: boolean
+          meta_description?: string | null
           name_en?: string | null
           name_mn?: string
           parent_id?: string | null
@@ -144,6 +153,40 @@ export type Database = {
           },
         ]
       }
+      discount_card_claims: {
+        Row: {
+          claimed_at: string
+          promo_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          promo_id: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          promo_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discount_card_claims_promo_id_fkey"
+            columns: ["promo_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_card_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback: {
         Row: {
           category: string
@@ -154,6 +197,7 @@ export type Database = {
           name: string | null
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -174,6 +218,108 @@ export type Database = {
         }
         Relationships: []
       }
+      gift_voucher_uses: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          order_id: string
+          user_id: string | null
+          voucher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          order_id: string
+          user_id?: string | null
+          voucher_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          order_id?: string
+          user_id?: string | null
+          voucher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_voucher_uses_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gift_voucher_uses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gift_voucher_uses_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "gift_vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gift_vouchers: {
+        Row: {
+          amount: number
+          code: string
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          note: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          code: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          note?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          note?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_vouchers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gift_vouchers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_events: {
         Row: {
           created_at: string
@@ -183,6 +329,7 @@ export type Database = {
           id: string
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -230,6 +377,7 @@ export type Database = {
           subtotal: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -288,11 +436,11 @@ export type Database = {
           delivery_window: string | null
           discount: number
           driver_notes: string | null
-          ebarimt_consumer_no: string | null
-          ebarimt_customer_tin: string | null
           ebarimt_amount: number | null
           ebarimt_checked_at: string | null
           ebarimt_city_tax: number | null
+          ebarimt_consumer_no: string | null
+          ebarimt_customer_tin: string | null
           ebarimt_date: string | null
           ebarimt_id: string | null
           ebarimt_lottery: string | null
@@ -301,11 +449,11 @@ export type Database = {
           ebarimt_type: string | null
           ebarimt_vat: number | null
           ga_client_id: string | null
+          id: string
+          internal_notes: string | null
           invoice_due_at: string | null
           invoice_email: string | null
           invoice_org_name: string | null
-          id: string
-          internal_notes: string | null
           order_number: string
           payment_method: string | null
           payment_ref: string | null
@@ -316,10 +464,11 @@ export type Database = {
           subtotal: number
           tax: number
           total: number
-          voucher_amount: number
           updated_at: string
           user_id: string | null
+          voucher_amount: number
         }
+        ComputedFields: never
         Insert: {
           address_id?: string | null
           cancelled_at?: string | null
@@ -334,11 +483,11 @@ export type Database = {
           delivery_window?: string | null
           discount?: number
           driver_notes?: string | null
-          ebarimt_consumer_no?: string | null
-          ebarimt_customer_tin?: string | null
           ebarimt_amount?: number | null
           ebarimt_checked_at?: string | null
           ebarimt_city_tax?: number | null
+          ebarimt_consumer_no?: string | null
+          ebarimt_customer_tin?: string | null
           ebarimt_date?: string | null
           ebarimt_id?: string | null
           ebarimt_lottery?: string | null
@@ -347,11 +496,11 @@ export type Database = {
           ebarimt_type?: string | null
           ebarimt_vat?: number | null
           ga_client_id?: string | null
+          id?: string
+          internal_notes?: string | null
           invoice_due_at?: string | null
           invoice_email?: string | null
           invoice_org_name?: string | null
-          id?: string
-          internal_notes?: string | null
           order_number?: string
           payment_method?: string | null
           payment_ref?: string | null
@@ -362,29 +511,29 @@ export type Database = {
           subtotal?: number
           tax?: number
           total?: number
-          voucher_amount?: number
           updated_at?: string
           user_id?: string | null
+          voucher_amount?: number
         }
         Update: {
-          courier_entered_at?: string | null
-          courier_entered_by?: string | null
-          courier_entered_by_name?: string | null
           address_id?: string | null
           cancelled_at?: string | null
           cancelled_reason?: string | null
           contact_phone?: string | null
           contact_phone2?: string | null
+          courier_entered_at?: string | null
+          courier_entered_by?: string | null
+          courier_entered_by_name?: string | null
           created_at?: string
           delivered_at?: string | null
           delivery_window?: string | null
           discount?: number
           driver_notes?: string | null
-          ebarimt_consumer_no?: string | null
-          ebarimt_customer_tin?: string | null
           ebarimt_amount?: number | null
           ebarimt_checked_at?: string | null
           ebarimt_city_tax?: number | null
+          ebarimt_consumer_no?: string | null
+          ebarimt_customer_tin?: string | null
           ebarimt_date?: string | null
           ebarimt_id?: string | null
           ebarimt_lottery?: string | null
@@ -393,11 +542,11 @@ export type Database = {
           ebarimt_type?: string | null
           ebarimt_vat?: number | null
           ga_client_id?: string | null
+          id?: string
+          internal_notes?: string | null
           invoice_due_at?: string | null
           invoice_email?: string | null
           invoice_org_name?: string | null
-          id?: string
-          internal_notes?: string | null
           order_number?: string
           payment_method?: string | null
           payment_ref?: string | null
@@ -408,9 +557,9 @@ export type Database = {
           subtotal?: number
           tax?: number
           total?: number
-          voucher_amount?: number
           updated_at?: string
           user_id?: string | null
+          voucher_amount?: number
         }
         Relationships: [
           {
@@ -418,6 +567,13 @@ export type Database = {
             columns: ["address_id"]
             isOneToOne: false
             referencedRelation: "addresses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_courier_entered_by_fkey"
+            columns: ["courier_entered_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id"]
           },
           {
@@ -438,6 +594,7 @@ export type Database = {
           sort_order: number
           url: string
         }
+        ComputedFields: never
         Insert: {
           alt?: string | null
           created_at?: string
@@ -488,19 +645,20 @@ export type Database = {
           sale_campaign: string | null
           search_keywords: string | null
           shelf_life: string | null
+          shipping_box: boolean
           short_description: string | null
           sku: string
           slug: string
           stock: number
-          stock_threshold: number
           stock_source_id: string | null
+          stock_threshold: number
           stock_unit_qty: number
-          shipping_box: boolean
           tags: string[] | null
           updated_at: string
           weight_gross_g: number | null
           weight_net_g: number | null
         }
+        ComputedFields: never
         Insert: {
           barcode?: string | null
           brand_id?: string | null
@@ -524,14 +682,14 @@ export type Database = {
           sale_campaign?: string | null
           search_keywords?: string | null
           shelf_life?: string | null
+          shipping_box?: boolean
           short_description?: string | null
           sku: string
           slug: string
           stock?: number
-          stock_threshold?: number
           stock_source_id?: string | null
+          stock_threshold?: number
           stock_unit_qty?: number
-          shipping_box?: boolean
           tags?: string[] | null
           updated_at?: string
           weight_gross_g?: number | null
@@ -560,14 +718,14 @@ export type Database = {
           sale_campaign?: string | null
           search_keywords?: string | null
           shelf_life?: string | null
+          shipping_box?: boolean
           short_description?: string | null
           sku?: string
           slug?: string
           stock?: number
-          stock_threshold?: number
           stock_source_id?: string | null
+          stock_threshold?: number
           stock_unit_qty?: number
-          shipping_box?: boolean
           tags?: string[] | null
           updated_at?: string
           weight_gross_g?: number | null
@@ -586,6 +744,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_stock_source_id_fkey"
+            columns: ["stock_source_id"]
+            isOneToOne: false
+            referencedRelation: "products"
             referencedColumns: ["id"]
           },
         ]
@@ -607,6 +772,7 @@ export type Database = {
           total_spent: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           birth_date?: string | null
@@ -650,6 +816,7 @@ export type Database = {
           promo_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           discount?: number
@@ -670,7 +837,7 @@ export type Database = {
           {
             foreignKeyName: "promo_redemptions_order_id_fkey"
             columns: ["order_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -689,87 +856,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      gift_vouchers: {
-        Row: {
-          amount: number
-          code: string
-          created_at: string
-          created_by: string | null
-          ends_at: string | null
-          id: string
-          is_active: boolean
-          note: string | null
-          user_id: string | null
-        }
-        Insert: {
-          amount: number
-          code: string
-          created_at?: string
-          created_by?: string | null
-          ends_at?: string | null
-          id?: string
-          is_active?: boolean
-          note?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          amount?: number
-          code?: string
-          created_at?: string
-          created_by?: string | null
-          ends_at?: string | null
-          id?: string
-          is_active?: boolean
-          note?: string | null
-          user_id?: string | null
-        }
-        Relationships: []
-      }
-      gift_voucher_uses: {
-        Row: {
-          amount: number
-          created_at: string
-          id: string
-          order_id: string
-          user_id: string | null
-          voucher_id: string
-        }
-        Insert: {
-          amount: number
-          created_at?: string
-          id?: string
-          order_id: string
-          user_id?: string | null
-          voucher_id: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          id?: string
-          order_id?: string
-          user_id?: string | null
-          voucher_id?: string
-        }
-        Relationships: []
-      }
-      discount_card_claims: {
-        Row: {
-          claimed_at: string
-          promo_id: string
-          user_id: string
-        }
-        Insert: {
-          claimed_at?: string
-          promo_id: string
-          user_id: string
-        }
-        Update: {
-          claimed_at?: string
-          promo_id?: string
-          user_id?: string
-        }
-        Relationships: []
       }
       promotions: {
         Row: {
@@ -792,6 +878,7 @@ export type Database = {
           value: number
           visual_style: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -850,6 +937,7 @@ export type Database = {
           updated_at: string
           urls: Json | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -898,6 +986,7 @@ export type Database = {
           refresh_token: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           expires_at: string
@@ -926,6 +1015,7 @@ export type Database = {
           recorded_at: string
           starts_at: string | null
         }
+        ComputedFields: never
         Insert: {
           brand_slug?: string | null
           code: string
@@ -954,52 +1044,53 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
-      staff: {
+      sms_broadcast_log: {
         Row: {
+          broadcast_id: string
           created_at: string
-          email: string
-          full_name: string
-          id: string
-          is_active: boolean
-          last_login_at: string | null
-          phone: string | null
-          role: string
+          error: string | null
+          ok: boolean | null
+          phone: string
         }
+        ComputedFields: never
         Insert: {
+          broadcast_id: string
           created_at?: string
-          email: string
-          full_name: string
-          id: string
-          is_active?: boolean
-          last_login_at?: string | null
-          phone?: string | null
-          role?: string
+          error?: string | null
+          ok?: boolean | null
+          phone: string
         }
         Update: {
+          broadcast_id?: string
           created_at?: string
-          email?: string
-          full_name?: string
-          id?: string
-          is_active?: boolean
-          last_login_at?: string | null
-          phone?: string | null
-          role?: string
+          error?: string | null
+          ok?: boolean | null
+          phone?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sms_broadcast_log_broadcast_id_fkey"
+            columns: ["broadcast_id"]
+            isOneToOne: false
+            referencedRelation: "sms_broadcasts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sms_broadcasts: {
         Row: {
@@ -1015,6 +1106,7 @@ export type Database = {
           status: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1041,29 +1133,47 @@ export type Database = {
           status?: string
           text?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sms_broadcasts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      sms_broadcast_log: {
+      staff: {
         Row: {
-          broadcast_id: string
           created_at: string
-          error: string | null
-          ok: boolean | null
-          phone: string
+          email: string
+          full_name: string
+          id: string
+          is_active: boolean
+          last_login_at: string | null
+          phone: string | null
+          role: string
         }
+        ComputedFields: never
         Insert: {
-          broadcast_id: string
           created_at?: string
-          error?: string | null
-          ok?: boolean | null
-          phone: string
+          email: string
+          full_name: string
+          id: string
+          is_active?: boolean
+          last_login_at?: string | null
+          phone?: string | null
+          role?: string
         }
         Update: {
-          broadcast_id?: string
           created_at?: string
-          error?: string | null
-          ok?: boolean | null
-          phone?: string
+          email?: string
+          full_name?: string
+          id?: string
+          is_active?: boolean
+          last_login_at?: string | null
+          phone?: string | null
+          role?: string
         }
         Relationships: []
       }
@@ -1079,6 +1189,7 @@ export type Database = {
           id: string
           summary: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -1101,7 +1212,15 @@ export type Database = {
           id?: string
           summary?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "staff_activity_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stock_movements: {
         Row: {
@@ -1115,6 +1234,7 @@ export type Database = {
           product_id: string
           quantity: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1166,52 +1286,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      invoice_due_at: {
-        Args: { p_created: string }
-        Returns: string
-      }
-      mark_courier_entered: {
-        Args: { p_order_id: string }
-        Returns: {
-          entered_at: string
-          entered_by_name: string
-          newly_marked: boolean
-          order_number: string
-        }[]
-      }
-      touch_staff_login: { Args: Record<PropertyKey, never>; Returns: undefined }
-      claim_discount_card: {
-        Args: { p_token: string }
-        Returns: {
-          ends_at: string | null
-          name: string | null
-          percent: number | null
-          status: string
-        }[]
-      }
-      my_gift_voucher: {
-        Args: { p_code: string }
-        Returns: {
-          balance: number
-          code: string | null
-          ends_at: string | null
-          error: string | null
-          valid: boolean
-        }[]
-      }
-      mark_order_paid_by_voucher: {
-        Args: { p_order_id: string }
-        Returns: boolean
-      }
-      my_discount_card: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          ends_at: string | null
-          name: string
-          percent: number
-          promo_id: string
-        }[]
-      }
       calc_order_totals:
         | {
             Args: { p_item_count?: number; p_subtotal: number }
@@ -1225,6 +1299,7 @@ export type Database = {
         | {
             Args: {
               p_discount?: number
+              p_extra_boxes?: number
               p_item_count?: number
               p_subtotal: number
             }
@@ -1236,8 +1311,39 @@ export type Database = {
               total: number
             }[]
           }
-      is_admin: { Args: never; Returns: boolean }
-      is_staff: { Args: never; Returns: boolean }
+      card_discount_for: {
+        Args: { p_lock?: boolean; p_subtotal: number; p_user_id: string }
+        Returns: {
+          discount: number
+          ends_at: string
+          name: string
+          percent: number
+          promo_id: string
+        }[]
+      }
+      claim_discount_card: {
+        Args: { p_token: string }
+        Returns: {
+          ends_at: string
+          name: string
+          percent: number
+          status: string
+        }[]
+      }
+      gift_voucher_balance: { Args: { p_voucher_id: string }; Returns: number }
+      invoice_due_at: { Args: { p_created: string }; Returns: string }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_fruit_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      mark_courier_entered: {
+        Args: { p_order_id: string }
+        Returns: {
+          entered_at: string
+          entered_by_name: string
+          newly_marked: boolean
+          order_number: string
+        }[]
+      }
       mark_order_paid: {
         Args: {
           p_order_id: string
@@ -1245,6 +1351,34 @@ export type Database = {
           p_qpay_payment_id?: string
         }
         Returns: boolean
+      }
+      mark_order_paid_by_voucher: {
+        Args: { p_order_id: string }
+        Returns: boolean
+      }
+      my_discount_card: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ends_at: string
+          name: string
+          percent: number
+          promo_id: string
+        }[]
+      }
+      my_gift_voucher: {
+        Args: { p_code: string }
+        Returns: {
+          balance: number
+          code: string
+          ends_at: string
+          error: string
+          valid: boolean
+        }[]
+      }
+      order_has_fruit: { Args: { p_order_id: string }; Returns: boolean }
+      order_item_list_price: {
+        Args: { p_campaign: string; p_old_price: number; p_unit_price: number }
+        Returns: Record<string, unknown>
       }
       place_order: {
         Args: {
@@ -1260,6 +1394,10 @@ export type Database = {
           order_number: string
           total: number
         }[]
+      }
+      promo_used_by: {
+        Args: { p_promo_id: string; p_user_id: string }
+        Returns: number
       }
       read_net_response: { Args: { p_id: number }; Returns: Json }
       record_stock_in: {
@@ -1300,10 +1438,17 @@ export type Database = {
         Args: { p_key: string; p_value: string }
         Returns: undefined
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
-      sync_sale_campaign: { Args: never; Returns: Json }
-      trigger_payment_reminder: { Args: never; Returns: number }
+      sync_sale_campaign: { Args: Record<PropertyKey, never>; Returns: Json }
+      touch_staff_login: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      trigger_payment_reminder: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       validate_promo: {
         Args: { p_code: string; p_subtotal: number; p_user_id: string }
         Returns: {

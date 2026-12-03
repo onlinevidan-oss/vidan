@@ -28,6 +28,8 @@ export async function createCategory(formData: FormData): Promise<void> {
   const sort_order = parseInt(formData.get("sort_order") as string) || 0;
   const is_active = formData.get("is_active") === "on";
   const is_featured = formData.get("is_featured") === "on";
+  const intro_mn = (formData.get("intro_mn") as string)?.trim() || null;
+  const meta_description = (formData.get("meta_description") as string)?.trim() || null;
 
   if (!name_mn || !slug) throw new Error("Нэр заавал оруулна уу");
 
@@ -41,6 +43,8 @@ export async function createCategory(formData: FormData): Promise<void> {
     sort_order,
     is_active,
     is_featured,
+    intro_mn,
+    meta_description,
   });
 
   if (error) throw new Error(error.message);
@@ -64,13 +68,15 @@ export async function updateCategory(id: string, formData: FormData): Promise<vo
   const sort_order = parseInt(formData.get("sort_order") as string) || 0;
   const is_active = formData.get("is_active") === "on";
   const is_featured = formData.get("is_featured") === "on";
+  const intro_mn = (formData.get("intro_mn") as string)?.trim() || null;
+  const meta_description = (formData.get("meta_description") as string)?.trim() || null;
 
   if (!name_mn || !slug) throw new Error("Нэр заавал оруулна уу");
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("categories")
-    .update({ name_mn, name_en, emoji, color_gradient, slug, sort_order, is_active, is_featured })
+    .update({ name_mn, name_en, emoji, color_gradient, slug, sort_order, is_active, is_featured, intro_mn, meta_description })
     .eq("id", id);
 
   if (error) throw new Error(error.message);
