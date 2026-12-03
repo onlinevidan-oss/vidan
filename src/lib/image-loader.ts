@@ -34,5 +34,9 @@ export default function imageLoader({
   const url = new URL(src.replace(OBJECT_PATH, RENDER_PATH));
   url.searchParams.set("width", String(width));
   url.searchParams.set("quality", String(quality ?? 75));
+  // Supabase анхдагчаар `cover` — зөвхөн өргөн өгвөл эх өндрийг хадгалаад
+  // ТАЙРДАГ (1200×460 лого → 256×460, голын хэсэг л үлдэнэ). `contain` нь
+  // харьцааг хадгалж багасгана; дөрвөлжин барааны зурагт өөрчлөлтгүй.
+  url.searchParams.set("resize", "contain");
   return url.href;
 }
