@@ -3,6 +3,7 @@ import { Footer } from "@/components/customer/Footer";
 import { getPublicCommerceSettings } from "@/lib/queries/public-settings";
 import { formatMnt } from "@/lib/utils";
 import { SeasonalAnnounce } from "@/components/customer/seasonal/SeasonalAnnounce";
+import { FirstSnow } from "@/components/customer/seasonal/FirstSnow";
 
 export default async function CustomerLayout({
   children,
@@ -23,6 +24,8 @@ export default async function CustomerLayout({
         {children}
       </main>
       <Footer />
+      {/* Баярын үеэр орох үед 10с цас — огноогоор (lib/season.ts) */}
+      <FirstSnow />
     </>
   );
 }
