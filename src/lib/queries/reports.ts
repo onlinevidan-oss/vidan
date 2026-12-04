@@ -37,8 +37,20 @@ import {
   type VoucherRow,
   type VoucherUseRow,
 } from "@/lib/promo-report";
+import {
+  summarizeFreeShipping,
+  type FreeShipOrder,
+  type FreeShippingSummary,
+} from "@/lib/free-shipping-report";
+import { getCommerceSettings } from "@/lib/queries/settings";
 
 export type { DailyRevenue };
+
+export type FreeShippingReport = FreeShippingSummary & {
+  /** Одоо идэвхтэй эсэх, босго — тайлангийн толгойд */
+  enabled: boolean;
+  threshold: number;
+};
 
 export type ReportsData = {
   period: ReportPeriod;
@@ -54,10 +66,12 @@ export type ReportsData = {
   internal: FinanceSummary;
   /** Урамшуулал — кампанит ажил, промо код, хөнгөлөлт эдэлсэн бараа */
   promotions: PromoReport;
+  /** 100,000₮-өөс дээш үнэгүй хүргэлт (0058) */
+  freeShipping: FreeShippingReport;
 };
 
 const ORDER_SELECT =
-  "id, user_id, subtotal, discount, shipping, tax, total, voucher_amount, payment_method, created_at, " +
+  "id, order_number, user_id, subtotal, discount, shipping, tax, total, voucher_amount, payment_method, created_at, " +
   "items:order_items(product_id, product_name, product_sku, quantity, subtotal, " +
   "unit_price, list_price, sale_campaign, " +
   "product:products(category:categories(name_mn)))";
@@ -137,6 +151,24 @@ export async function getReports(period: ReportPeriod): Promise<ReportsData> {
     cancelled: cancelledIds.has(u.order_id),
   }));
 
+  // Үнэгүй хүргэлт (0058) — захиалга үүсэх үеийн тэмдэглэгээгээр. Багана
+  // байхгүй (migration орохоос өмнө) бол алдааг тайланг эвдэхгүйгээр
+  // "үнэгүй хүргэлттэй захиалга алга" гэж үзнэ — санхүүгийн тоонд нөлөөгүй.
+  const [{ data: freeRows }, { data: boxRows }, commerce, { data: voucherKinds }] =
+    await Promise.all([
+      orderIds.length
+        ? supabase.from("orders").select("id").in("id", orderIds).eq("free_shipping", true)
+        : Promise.resolve({ data: [] as { id: string }[] }),
+      supabase.from("products").select("id").eq("shipping_box", true),
+      getCommerceSettings(),
+      // Эрхийн бичгийн төрөл (0058) — тусдаа асуулга: багана байхгүй үед
+      // үндсэн жагсаалтыг эвдэхгүй, эрх бүр зүгээр тусдаа мөрөөр харагдана
+      supabase.from("gift_vouchers").select("id, kind"),
+    ]);
+  const kindById = new Map((voucherKinds ?? []).map((v) => [v.id, v.kind]));
+  const freeIds = new Set((freeRows ?? []).map((r) => r.id));
+  const freeOrders = ((orders ?? []) as unknown as FreeShipOrder[]).filter((o) => freeIds.has(o.id));
+
   const staffIds = new Set((staff ?? []).map((s) => s.id));
   const raw = (orders ?? []) as unknown as (ReportOrder & { user_id: string | null })[];
   const list: ReportOrder[] = raw.map((o) => ({
@@ -163,8 +195,20 @@ export async function getReports(period: ReportPeriod): Promise<ReportsData> {
       promotions: (promotions ?? []) as PromotionRow[],
       redemptions: (redemptions ?? []) as RedemptionRow[],
       period: { start: since.getTime(), end: until.getTime() },
-      vouchers: (vouchers ?? []) as VoucherRow[],
+      vouchers: ((vouchers ?? []) as VoucherRow[]).map((v) => ({
+        ...v,
+        kind: kindById.get(v.id) ?? null,
+      })),
       voucherUses: uses,
     }),
+    freeShipping: {
+      ...summarizeFreeShipping(
+        freeOrders,
+        commerce,
+        new Set((boxRows ?? []).map((b) => b.id)),
+      ),
+      enabled: commerce.free_shipping_enabled,
+      threshold: commerce.free_shipping_min,
+    },
   };
 }

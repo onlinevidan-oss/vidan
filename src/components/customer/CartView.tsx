@@ -11,11 +11,13 @@ import {
   vatBreakdown,
   COMMERCE_DEFAULTS,
   fruitShortfall,
+  freeShippingProgress,
   shippingUnits,
   type CommerceSettings,
 } from "@/lib/pricing";
 import { ecommerceItems, trackEvent } from "@/lib/analytics";
 import { useCartPriceSync } from "./useCartPriceSync";
+import { FreeShippingBar } from "./FreeShippingBar";
 
 export function CartView({
   settings = COMMERCE_DEFAULTS,
@@ -224,6 +226,8 @@ export function CartView({
               value={shipping === 0 ? "Үнэгүй" : formatMnt(shippingGross)}
               accent={shipping === 0 ? "success" : undefined}
             />
+            {/* Сагсанд хөнгөлөлт байхгүй — барааны дүнгээр (calculateOrderTotals-тай ижил) */}
+            <FreeShippingBar progress={freeShippingProgress(subtotal, settings)} />
             <div className="my-3 h-px bg-ink-100" />
             <Row label="НӨАТ-гүй дүн" value={formatMntCents(net)} />
             <Row label="НӨАТ" value={formatMntCents(vat)} />

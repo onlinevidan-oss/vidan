@@ -277,6 +277,7 @@ export type Database = {
           ends_at: string | null
           id: string
           is_active: boolean
+          kind: string
           note: string | null
           user_id: string | null
         }
@@ -289,6 +290,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           is_active?: boolean
+          kind?: string
           note?: string | null
           user_id?: string | null
         }
@@ -300,6 +302,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           is_active?: boolean
+          kind?: string
           note?: string | null
           user_id?: string | null
         }
@@ -319,6 +322,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      loyalty_rewards: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          order_id: string
+          user_id: string
+          voucher_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          kind: string
+          order_id: string
+          user_id: string
+          voucher_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          order_id?: string
+          user_id?: string
+          voucher_id?: string | null
+        }
+        Relationships: []
       }
       order_events: {
         Row: {
@@ -438,6 +471,7 @@ export type Database = {
           driver_notes: string | null
           ebarimt_amount: number | null
           ebarimt_checked_at: string | null
+          free_shipping: boolean
           ebarimt_city_tax: number | null
           ebarimt_consumer_no: string | null
           ebarimt_customer_tin: string | null
@@ -485,6 +519,7 @@ export type Database = {
           driver_notes?: string | null
           ebarimt_amount?: number | null
           ebarimt_checked_at?: string | null
+          free_shipping?: boolean
           ebarimt_city_tax?: number | null
           ebarimt_consumer_no?: string | null
           ebarimt_customer_tin?: string | null
@@ -531,6 +566,7 @@ export type Database = {
           driver_notes?: string | null
           ebarimt_amount?: number | null
           ebarimt_checked_at?: string | null
+          free_shipping?: boolean
           ebarimt_city_tax?: number | null
           ebarimt_consumer_no?: string | null
           ebarimt_customer_tin?: string | null
@@ -1003,6 +1039,51 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          referred_id: string
+          referrer_id: string
+          reward_order_id: string | null
+          rewarded_at: string | null
+          voucher_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          referred_id: string
+          referrer_id: string
+          reward_order_id?: string | null
+          rewarded_at?: string | null
+          voucher_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          referred_id?: string
+          referrer_id?: string
+          reward_order_id?: string | null
+          rewarded_at?: string | null
+          voucher_id?: string | null
+        }
+        Relationships: []
+      }
       sale_campaign_log: {
         Row: {
           brand_slug: string | null
@@ -1330,6 +1411,13 @@ export type Database = {
           status: string
         }[]
       }
+      claim_referral: {
+        Args: { p_code: string }
+        Returns: {
+          amount: number
+          status: string
+        }[]
+      }
       gift_voucher_balance: { Args: { p_voucher_id: string }; Returns: number }
       invoice_due_at: { Args: { p_created: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -1365,6 +1453,15 @@ export type Database = {
           promo_id: string
         }[]
       }
+      my_fifth_order_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          amount: number
+          paid_orders: number
+          rewarded: boolean
+        }[]
+      }
       my_gift_voucher: {
         Args: { p_code: string }
         Returns: {
@@ -1373,6 +1470,27 @@ export type Database = {
           ends_at: string
           error: string
           valid: boolean
+        }[]
+      }
+      my_referral: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          amount: number
+          code: string | null
+          invited: number
+          rewarded: number
+        }[]
+      }
+      my_vouchers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          balance: number
+          code: string
+          created_at: string
+          ends_at: string
+          kind: string
         }[]
       }
       order_has_fruit: { Args: { p_order_id: string }; Returns: boolean }

@@ -2,6 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "@/components/customer/ProfileForm";
+import { LoyaltyCard } from "@/components/customer/LoyaltyCard";
+import { ReferralCard } from "@/components/customer/ReferralCard";
+import { fifthOrderView, referralView } from "@/lib/loyalty";
+import { SITE_URL } from "@/lib/seo";
 
 export const metadata = { title: "Миний мэдээлэл", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -14,13 +18,51 @@ export default async function AccountPage() {
 
   if (!user) redirect("/login?next=/account");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(
-      "id, first_name, last_name, full_name, gender, email, phone, birth_date, avatar_url, total_orders, total_spent",
-    )
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profile }, { data: progress }, { data: vouchers }, { data: referral }] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "id, first_name, last_name, full_name, gender, email, phone, birth_date, avatar_url, total_orders, total_spent",
+        )
+        .eq("id", user.id)
+        .maybeSingle(),
+      // 5 дахь захиалгын бэлэг ба эрхүүд (0058) — алдаа гарвал зүгээр харуулахгүй
+      supabase.rpc("my_fifth_order_progress"),
+      supabase.rpc("my_vouchers"),
+      // Найзаа урих (0059) — код байхгүй бол үүсгэнэ; алдаа гарвал харуулахгүй
+      supabase.rpc("my_referral"),
+    ]);
+  const p = Array.isArray(progress) ? progress[0] : null;
+  const loyaltyView = fifthOrderView(
+    p
+      ? {
+          active: !!p.active,
+          paidOrders: Number(p.paid_orders),
+          rewarded: !!p.rewarded,
+          amount: Number(p.amount),
+        }
+      : null,
+  );
+  const r = Array.isArray(referral) ? referral[0] : null;
+  const referralCard = referralView(
+    r
+      ? {
+          code: r.code ?? null,
+          active: !!r.active,
+          amount: Number(r.amount),
+          invited: Number(r.invited),
+          rewarded: Number(r.rewarded),
+        }
+      : null,
+    SITE_URL,
+  );
+  const myVouchers = (Array.isArray(vouchers) ? vouchers : []).map((v) => ({
+    code: v.code,
+    balance: Number(v.balance),
+    endsAt: v.ends_at ?? null,
+    kind: v.kind,
+  }));
 
   return (
     <div className="my-6">
@@ -52,6 +94,9 @@ export default async function AccountPage() {
         />
 
         <aside className="space-y-4">
+          <LoyaltyCard view={loyaltyView} vouchers={myVouchers} />
+          <ReferralCard view={referralCard} />
+
           <div className="rounded-2xl border border-ink-200 bg-white p-5">
             <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
               Миний захиалга

@@ -9,6 +9,13 @@ import { logStaffActivity } from "@/lib/staff-activity";
 import { sendSms } from "@/lib/sms/client";
 import { getSmsSettings } from "@/lib/queries/settings";
 import { COMMERCE_DEFAULTS } from "@/lib/pricing";
+import {
+  applyLoyaltyEdit,
+  LOYALTY_PROGRAM_KEYS,
+  type LoyaltyEdit,
+  type LoyaltyProgramKey,
+} from "@/lib/loyalty";
+import type { Json } from "@/lib/supabase/database.types";
 import type {
   BrochurePage,
   CommerceSettings,
@@ -532,4 +539,55 @@ export async function sendBroadcastTest(
   }
   await logStaffActivity({ action: "sms_broadcast_test", summary: `Масс SMS туршилт → ${to}`, entityType: "settings" });
   return { ok: true, to };
+}
+
+// ============================================================
+// Урамшууллын хөтөлбөр (0058, 0059) — 5 дахь захиалга, найзаа урих
+// ============================================================
+
+/**
+ * Асаах/унтраах, бэлгийн дүн, хязгаар. Хугацааг хэвээр хадгална.
+ * Эрх олгох нь DB-ийн trigger-ээр (orders_after_paid_loyalty) — энэ
+ * тохиргоог тэр даруй уншина.
+ */
+export async function updateLoyaltySettings(
+  edits: Partial<Record<LoyaltyProgramKey, LoyaltyEdit>>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const guard = await requireAdmin();
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  const supabase = await createClient();
+  const { data, error: readError } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("key", "loyalty")
+    .maybeSingle();
+  if (readError) return { ok: false, error: readError.message };
+  if (!data) return { ok: false, error: "Урамшууллын хөтөлбөр санд ороогүй байна" };
+
+  const res = applyLoyaltyEdit(data.value, edits);
+  if (!res.ok) return res;
+
+  const { error } = await supabase
+    .from("site_settings")
+    .update({ value: res.value as NonNullable<Json>, updated_at: new Date().toISOString() })
+    .eq("key", "loyalty");
+  if (error) return { ok: false, error: error.message };
+
+  const label: Record<LoyaltyProgramKey, string> = {
+    fifth_order: "5 дахь захиалга",
+    referral: "Найзаа урих",
+  };
+  const summary = LOYALTY_PROGRAM_KEYS.filter((k) => edits[k])
+    .map((k) => `${label[k]} ${edits[k]!.enabled ? "асаалттай" : "унтраалттай"} ${edits[k]!.amount}₮/${edits[k]!.limit}`)
+    .join(", ");
+  await logStaffActivity({
+    action: "settings_loyalty",
+    summary: `Тохиргоо: урамшууллын хөтөлбөр — ${summary}`,
+    entityType: "settings",
+  });
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/account");
+  return { ok: true };
 }

@@ -3,6 +3,7 @@ import { TopBar } from "@/components/admin/TopBar";
 import { KpiCard } from "@/components/admin/KpiCard";
 import { ReportToolbar } from "@/components/admin/ReportToolbar";
 import { PromoReportSection, promoPeriodText } from "@/components/admin/PromoReportSection";
+import { FreeShippingReportSection } from "@/components/admin/FreeShippingReportSection";
 import { financePromoSummary } from "@/lib/promo-report";
 import { getReports } from "@/lib/queries/reports";
 import { resolvePeriod } from "@/lib/report-period";
@@ -444,6 +445,9 @@ export default async function AdminReports({
 
         {/* ---------- Урамшуулал — кампанит ажил, промо код ---------- */}
         <PromoReportSection report={data.promotions} />
+
+        {/* ---------- Үнэгүй хүргэлт (100,000₮-өөс дээш) ---------- */}
+        <FreeShippingReportSection data={data.freeShipping} />
 
         {/* ---------- 3. Агуулахын үлдэгдэл (хураангуй) ---------- */}
         <div className="print-card print-block rounded-2xl border border-ink-200 bg-white">

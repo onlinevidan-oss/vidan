@@ -2,6 +2,7 @@ import {
   getAboutBrochure,
   getCommerceSettings,
   getHeroSlides,
+  getLoyaltyAdminData,
   getSaleCampaign,
   getSaleCampaignCount,
   getSmsSettings,
@@ -9,6 +10,7 @@ import {
 import { getBrands } from "@/lib/queries/products";
 import { HeroSlidesForm } from "@/components/admin/HeroSlidesForm";
 import { CommerceSettingsForm } from "@/components/admin/CommerceSettingsForm";
+import { LoyaltySettingsForm } from "@/components/admin/LoyaltySettingsForm";
 import { AboutBrochureForm } from "@/components/admin/AboutBrochureForm";
 import { SaleCampaignForm } from "@/components/admin/SaleCampaignForm";
 import { SmsSettingsForm } from "@/components/admin/SmsSettingsForm";
@@ -35,22 +37,33 @@ export const metadata = { title: "Тохиргоо | VIDAN Backoffice" };
 
 export default async function AdminSettings() {
   const supabase = await createClient();
-  const [slides, commerce, brochure, campaign, discountedCount, brands, sms, broadcasts, recipients] =
-    await Promise.all([
-      getHeroSlides(),
-      getCommerceSettings(),
-      getAboutBrochure(),
-      getSaleCampaign(),
-      getSaleCampaignCount(),
-      getBrands(),
-      getSmsSettings(),
-      supabase
-        .from("sms_broadcasts")
-        .select("id, text, send_at, status, recipients, sent, failed")
-        .order("send_at", { ascending: false })
-        .limit(20),
-      broadcastRecipientCount(),
-    ]);
+  const [
+    slides,
+    commerce,
+    brochure,
+    campaign,
+    discountedCount,
+    brands,
+    sms,
+    broadcasts,
+    recipients,
+    loyalty,
+  ] = await Promise.all([
+    getHeroSlides(),
+    getCommerceSettings(),
+    getAboutBrochure(),
+    getSaleCampaign(),
+    getSaleCampaignCount(),
+    getBrands(),
+    getSmsSettings(),
+    supabase
+      .from("sms_broadcasts")
+      .select("id, text, send_at, status, recipients, sent, failed")
+      .order("send_at", { ascending: false })
+      .limit(20),
+    broadcastRecipientCount(),
+    getLoyaltyAdminData(),
+  ]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 p-4 sm:p-8">
@@ -71,6 +84,17 @@ export default async function AdminSettings() {
           Эдгээр утга сагс, checkout болон серверийн тооцоололд шууд үйлчилнэ
         </p>
         <CommerceSettingsForm initial={commerce} />
+      </section>
+
+      <section className="rounded-[14px] border-[1.5px] border-ink-200 bg-white p-6">
+        <h2 className="mb-1 font-display text-lg font-extrabold text-ink-900">
+          🎁 Урамшууллын хөтөлбөр
+        </h2>
+        <p className="mb-5 text-xs text-ink-500">
+          Эрх автоматаар олгогдоно — хэрэглэгч «Миний мэдээлэл» хуудаснаас харж,
+          захиалга өгөхдөө нэг товчоор ашиглана
+        </p>
+        <LoyaltySettingsForm data={loyalty} />
       </section>
 
       <section className="rounded-[14px] border-[1.5px] border-ink-200 bg-white p-6">

@@ -127,6 +127,42 @@ export function calculateOrderTotals(
   return { subtotal, discount: clampedDiscount, shipping, tax, total };
 }
 
+export type FreeShippingProgress = {
+  /** Үнэгүй хүргэлтийн дүрэм идэвхтэй эсэх */
+  enabled: boolean;
+  /** Босгод хүрсэн — хүргэлт үнэгүй */
+  reached: boolean;
+  /** Босго хүртэл дутуу барааны дүн (₮); хүрсэн бол 0 */
+  remaining: number;
+  /** Явц 0–100 (бүхэл) */
+  percent: number;
+  threshold: number;
+};
+
+/**
+ * Үнэгүй хүргэлт хүртэлх явц — calculateOrderTotals-тай ЯГ ижил дүрэм:
+ * хөнгөлөлтийн дараах барааны дүн (`afterDiscount`) босгоос багагүй бол
+ * үнэгүй. Зөвхөн харуулах зориулалттай, тооцоог өөрчлөхгүй.
+ */
+export function freeShippingProgress(
+  afterDiscount: number,
+  settings: CommerceSettings = COMMERCE_DEFAULTS,
+): FreeShippingProgress {
+  const threshold = Math.max(0, Math.round(settings.free_shipping_min));
+  if (!settings.free_shipping_enabled || threshold <= 0) {
+    return { enabled: false, reached: false, remaining: 0, percent: 0, threshold };
+  }
+  const amount = Math.max(0, afterDiscount);
+  const reached = amount >= threshold;
+  return {
+    enabled: true,
+    reached,
+    remaining: reached ? 0 : threshold - amount,
+    percent: reached ? 100 : Math.min(99, Math.floor((amount / threshold) * 100)),
+    threshold,
+  };
+}
+
 /**
  * Хөнгөлөлтийн картын (QR, 0049) хөнгөлөлт — DB-ийн card_discount_for ба
  * place_order-той яг ижил: барааны дүнгийн хувь, бүхэлчилсэн; промо

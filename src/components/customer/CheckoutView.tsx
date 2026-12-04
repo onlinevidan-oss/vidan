@@ -7,8 +7,10 @@ import { useCart } from "@/stores/cart";
 import { formatMnt, formatMntCents } from "@/lib/utils";
 import { canMeasurePurchase } from "@/lib/analytics";
 import { useCartPriceSync } from "./useCartPriceSync";
+import { FreeShippingBar } from "./FreeShippingBar";
 import { checkPromoCode, placeOrder } from "@/app/(customer)/checkout/actions";
 import {
+  freeShippingProgress,
   calculateOrderTotals,
   cardDiscount,
   vatBreakdown,
@@ -53,6 +55,7 @@ export function CheckoutView({
   card = null,
   fruitIds = [],
   boxIds = [],
+  myVouchers = [],
 }: {
   user: { id: string; email: string | null };
   profile: { full_name: string | null; phone: string | null } | null;
@@ -67,6 +70,8 @@ export function CheckoutView({
   fruitIds?: string[];
   /** Бүтэн хайрцгийн id — хүргэлтийн тооцоонд (0054) */
   boxIds?: string[];
+  /** Хэрэглэгчид холбогдсон үлдэгдэлтэй эрхийн бичиг — нэг товчоор ашиглах (0058) */
+  myVouchers?: { code: string; balance: number; kind: string }[];
 }) {
   const router = useRouter();
   const items = useCart((s) => s.items);
@@ -203,12 +208,12 @@ export function CheckoutView({
   const fruit = fruitShortfall(items, new Set(fruitIds), settings.fruit_min_order_amount, isStaff);
   const belowMinOrder = belowGeneralMin || fruit.shortfall > 0;
 
-  async function applyPromo() {
+  async function applyPromo(code: string = promoInput) {
     setPromoError(null);
     setPromoChecking(true);
     const res = await checkPromoCode(
       items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-      promoInput,
+      code,
     );
     setPromoChecking(false);
     if (res.ok) {
@@ -595,6 +600,42 @@ export function CheckoutView({
                     ⚠️ {promoError}
                   </p>
                 )}
+                {myVouchers.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {myVouchers.map((v) => (
+                      <div
+                        key={v.code}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-[1.5px] border-dashed border-lime-300 bg-lime-50 px-3.5 py-2.5"
+                      >
+                        <div className="text-sm text-ink-900">
+                          🎁 <strong>{formatMnt(v.balance)}</strong>-ийн{" "}
+                          {v.kind === "fifth_order"
+                            ? "бэлэг (5 дахь захиалга)"
+                            : v.kind === "referral"
+                              ? "бэлэг (найз урьсан)"
+                              : "эрх"}
+                          <span className="ml-1.5 font-mono text-xs text-ink-500">{v.code}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPromoInput(v.code);
+                            void applyPromo(v.code);
+                          }}
+                          disabled={promoChecking}
+                          className="shrink-0 rounded-lg bg-lime-700 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-ink-900 disabled:bg-ink-300"
+                        >
+                          Ашиглах
+                        </button>
+                      </div>
+                    ))}
+                    {card && (
+                      <p className="text-[11px] text-ink-500">
+                        Эрх ашиглавал {card.percent}%-ийн картын хөнгөлөлт энэ захиалгад хэрэгжихгүй.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </Section>
@@ -761,6 +802,8 @@ export function CheckoutView({
                 </span>
               </div>
             </div>
+            {/* Хөнгөлөлтийн (промо, карт) дараах барааны дүнгээр — calc-тай ижил */}
+            {!noShip && <FreeShippingBar progress={freeShippingProgress(subtotal - calc.discount, settings)} />}
             {isStaff && (
               <label className="mb-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-dashed border-ink-300 bg-cream-100 p-3 text-xs text-ink-700">
                 <input

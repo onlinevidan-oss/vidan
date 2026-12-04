@@ -364,6 +364,48 @@ describe("summarizeVouchers — эрхийн бичгээр авсан бара�
     assert.equal(v.balance, 200000);
   });
 
+  test("хөтөлбөрийн эрхүүд (5 дахь захиалга) нэг мөрөнд, гараар үүсгэсэн нь тусдаа", () => {
+    const small = (id: string, created: string): VoucherRow => ({
+      id,
+      code: `C${id}`,
+      amount: 5000,
+      note: "5 дахь захиалгын бэлэг",
+      is_active: true,
+      created_at: created,
+      ends_at: "2027-05-31T15:59:59Z",
+      kind: "fifth_order",
+    });
+    const o2: PromoReportOrder = { ...order, id: "o2", shipping: 7000, tax: 700, items: [item("honey", 2, 20000)] };
+    const r = summarizeVouchers({
+      vouchers: [
+        small("f1", "2026-11-03T02:00:00Z"),
+        { ...voucher, kind: "manual" },
+        small("f2", "2026-11-02T02:00:00Z"),
+      ],
+      uses: [
+        { voucher_id: "f1", order_id: "o2", amount: 5000, cancelled: false },
+        { voucher_id: "f2", order_id: "o2-old", amount: 1000, cancelled: false },
+      ],
+      orders: [o2],
+      period: NOV_1_15,
+    });
+    assert.equal(r.length, 2);
+    const g = r.find((e) => e.key === "voucher-kind:fifth_order")!;
+    assert.equal(g.name, "5 дахь захиалгын бэлэг");
+    assert.equal(g.code, "2 эрх");
+    assert.equal(g.faceValue, 10000);
+    // f1 бүрэн, f2-оос 1,000 зарцуулсан
+    assert.equal(g.balance, 4000);
+    assert.equal(g.startsAt, "2026-11-02T02:00:00Z");
+    assert.equal(g.orders, 1);
+    // Хүргэлт + НӨАТ (7,700)-оос эхэлж хасагдана — 5,000 бүгд хүргэлтэд
+    assert.equal(g.shippingVoucherPaid, 5000);
+    assert.equal(g.voucherPaid, 5000);
+    const m = r.find((e) => e.key === "voucher:v1")!;
+    assert.equal(m.code, "S9TGR6PP");
+    assert.equal(m.faceValue, 200000);
+  });
+
   test("идэвхгүй, ашиглаагүй бол гарахгүй", () => {
     const r = summarizeVouchers({
       vouchers: [{ ...voucher, is_active: false }],

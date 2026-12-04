@@ -11,6 +11,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
+  freeShippingProgress,
   calculateOrderTotals,
   cardDiscount,
   COMMERCE_DEFAULTS,
@@ -297,5 +298,41 @@ describe("shippingUnits + хайрцгийн хүргэлт (0054)", () => {
       extraBoxes: 3,
     });
     assert.deepEqual(shippingUnits([], box), { count: 0, extraBoxes: 0 });
+  });
+});
+
+describe("freeShippingProgress — 100,000₮-ийн үнэгүй хүргэлтийн явц", () => {
+  const on = { ...COMMERCE_DEFAULTS, free_shipping_enabled: true, free_shipping_min: 100_000 };
+
+  test("унтраалттай бол харагдахгүй", () => {
+    const p = freeShippingProgress(150_000, { ...on, free_shipping_enabled: false });
+    assert.equal(p.enabled, false);
+    assert.equal(p.reached, false);
+  });
+
+  test("дутуу дүн ба хувь", () => {
+    const p = freeShippingProgress(76_500, on);
+    assert.deepEqual(p, { enabled: true, reached: false, remaining: 23_500, percent: 76, threshold: 100_000 });
+  });
+
+  test("яг босгон дээр үнэгүй — calculateOrderTotals-тай ижил", () => {
+    assert.equal(freeShippingProgress(100_000, on).reached, true);
+    assert.equal(calculateOrderTotals(100_000, on, 5).shipping, 0);
+    assert.equal(freeShippingProgress(99_999, on).remaining, 1);
+    assert.equal(freeShippingProgress(99_999, on).percent, 99);
+    assert.notEqual(calculateOrderTotals(99_999, on, 5).shipping, 0);
+  });
+
+  test("хөнгөлөлтийн дараах дүнгээр — тооцоотой ижил", () => {
+    // 105,000 бараа − 5,250 картын хөнгөлөлт = 99,750 → хүргэлт төлнө
+    const t = calculateOrderTotals(105_000, on, 5, 5_250);
+    assert.notEqual(t.shipping, 0);
+    assert.equal(freeShippingProgress(105_000 - 5_250, on).reached, false);
+  });
+
+  test("олон хайрцагтай ч үнэгүй (хайрцгийн нэмэлт ч тэглэгдэнэ)", () => {
+    const t = calculateOrderTotals(184_000, on, 1, 0, 1);
+    assert.equal(t.shipping, 0);
+    assert.equal(t.tax, 0);
   });
 });

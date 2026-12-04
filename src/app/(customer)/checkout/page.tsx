@@ -32,15 +32,23 @@ export default async function CheckoutPage() {
       .order("is_default", { ascending: false }),
   ]);
 
-  const [settings, staff, { data: cards }, fruitIds, boxIds] = await Promise.all([
+  const [settings, staff, { data: cards }, fruitIds, boxIds, { data: vouchers }] = await Promise.all([
     getCommerceSettings(),
     getCurrentStaff(),
     // QR-аар идэвхжүүлсэн хөнгөлөлтийн карт (0049) — захиалгад өөрөө хасагдана
     supabase.rpc("my_discount_card"),
     getFruitProductIdsPublic(),
     getShippingBoxIdsPublic(),
+    // Хэрэглэгчид холбогдсон үлдэгдэлтэй эрхийн бичиг (5 дахь захиалгын бэлэг г.м., 0058).
+    // Функц байхгүй/алдаа бол зүгээр хоосон — захиалгад саад болохгүй.
+    supabase.rpc("my_vouchers"),
   ]);
   const card = Array.isArray(cards) ? cards[0] : null;
+  const myVouchers = (Array.isArray(vouchers) ? vouchers : []).map((v) => ({
+    code: v.code,
+    balance: Number(v.balance),
+    kind: v.kind,
+  }));
 
   return (
     <CheckoutView
@@ -54,6 +62,7 @@ export default async function CheckoutPage() {
       card={card ? { name: card.name, percent: Number(card.percent) } : null}
       fruitIds={fruitIds}
       boxIds={boxIds}
+      myVouchers={myVouchers}
     />
   );
 }

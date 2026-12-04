@@ -1,4 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
+import {
+  normalizeLoyalty,
+  type LoyaltyProgramKey,
+  type LoyaltySettings,
+} from "@/lib/loyalty";
 
 export type HeroSettings = {
   badge: string;
@@ -231,4 +236,34 @@ export async function getSmsSettings(): Promise<SmsSettings> {
 
   if (!data?.value) return SMS_SETTINGS_DEFAULTS;
   return { ...SMS_SETTINGS_DEFAULTS, ...(data.value as Partial<SmsSettings>) };
+}
+
+/**
+ * Урамшууллын хөтөлбөр (0058, 0059) — админы тохиргоонд.
+ * `ready` — тухайн хөтөлбөр санд орсон эсэх (migration). Ороогүй бол
+ * асаах боломжгүй. `issued` — олгосон шагналын тоо (хязгаартай жиших).
+ */
+export type LoyaltyAdminData = {
+  settings: LoyaltySettings;
+  ready: Record<LoyaltyProgramKey, boolean>;
+  issued: Record<LoyaltyProgramKey, number>;
+};
+
+export async function getLoyaltyAdminData(): Promise<LoyaltyAdminData> {
+  const supabase = await createClient();
+  const [{ data }, { data: rewards }] = await Promise.all([
+    supabase.from("site_settings").select("value").eq("key", "loyalty").maybeSingle(),
+    // Хүснэгт байхгүй (migration орохоос өмнө) бол алдаа → 0
+    supabase.from("loyalty_rewards").select("kind"),
+  ]);
+  const stored =
+    data?.value && typeof data.value === "object" && !Array.isArray(data.value)
+      ? (data.value as Record<string, unknown>)
+      : {};
+  const count = (k: LoyaltyProgramKey) => (rewards ?? []).filter((r) => r.kind === k).length;
+  return {
+    settings: normalizeLoyalty(stored),
+    ready: { fifth_order: "fifth_order" in stored, referral: "referral" in stored },
+    issued: { fifth_order: count("fifth_order"), referral: count("referral") },
+  };
 }

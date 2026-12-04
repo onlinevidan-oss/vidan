@@ -10,6 +10,8 @@ import { PAYMENT_METHOD_LABEL } from "@/lib/invoice";
 import { type OrderStatus } from "@/lib/order-status";
 import { OrderStatusTracker } from "@/components/customer/OrderStatusTracker";
 import { formatUbDateTime } from "@/lib/datetime";
+import { ReorderButton } from "@/components/customer/ReorderButton";
+import { planReorder, type ReorderPlan } from "@/lib/reorder";
 
 export const metadata = { title: "Захиалгын дэлгэрэнгүй", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -56,6 +58,40 @@ export default async function CustomerOrderDetail({
   // доор харуулна; дүнгийн хэсэг нийт дүнг НӨАТ-гүй / НӨАТ болгон задална.
   const shippingGross = Number(order.shipping) + Number(order.tax);
   const { net, vat } = vatBreakdown(Number(order.total));
+
+  // "Дахин захиалах" — хүргэгдсэн эсвэл цуцлагдсан захиалгад. Одоогийн
+  // үнэ, үлдэгдлээр; уншиж чадахгүй бол товч харагдахгүй (хуудас эвдрэхгүй).
+  let reorderPlan: ReorderPlan | null = null;
+  if (order.status === "delivered" || order.status === "cancelled") {
+    const ids = [
+      ...new Set(
+        (order.items as { product_id: string | null }[])
+          .map((i) => i.product_id)
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    const { data: products } = ids.length
+      ? await supabase
+          .from("products")
+          .select("id, sku, slug, name_mn, price, stock, is_active, images:product_images(url, sort_order)")
+          .in("id", ids)
+      : { data: [] };
+    reorderPlan = planReorder(
+      order.items as { product_id: string | null; product_name: string; quantity: number }[],
+      (products ?? []).map((p) => ({
+        id: p.id,
+        sku: p.sku,
+        slug: p.slug,
+        name: p.name_mn,
+        price: Number(p.price),
+        stock: Number(p.stock),
+        isActive: p.is_active,
+        imageUrl:
+          [...(p.images ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]?.url ??
+          null,
+      })),
+    );
+  }
 
   return (
     <div className="my-6">
@@ -127,6 +163,8 @@ export default async function CustomerOrderDetail({
 
         {/* Right */}
         <aside className="space-y-5">
+          {reorderPlan && <ReorderButton plan={reorderPlan} />}
+
           {/* Summary */}
           <div className="rounded-2xl border border-ink-200 bg-white p-5">
             <h3 className="font-display mb-4 text-sm font-extrabold uppercase tracking-wider text-ink-700">

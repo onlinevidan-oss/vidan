@@ -107,6 +107,17 @@ export type VoucherRow = {
   is_active: boolean;
   created_at: string;
   ends_at: string | null;
+  /**
+   * 0058: 'manual' | 'fifth_order' | 'referral'. Хөтөлбөрөөр автоматаар
+   * олгогдсон эрхүүд (олон, жижиг) нэг мөрөнд нэгтгэгдэнэ.
+   */
+  kind?: string | null;
+};
+
+/** Автоматаар олгогддог эрхийн нэгтгэсэн нэр */
+export const VOUCHER_PROGRAM_NAMES: Record<string, string> = {
+  fifth_order: "5 дахь захиалгын бэлэг",
+  referral: "Найз урьсны бэлэг",
 };
 
 /** gift_voucher_uses — cancelled нь захиалга цуцлагдсан эсэх (үлдэгдэлд) */
@@ -164,7 +175,23 @@ export function summarizeVouchers(input: {
 }): VoucherEntry[] {
   const { vouchers, uses, orders, period } = input;
   const orderById = new Map(orders.map((o) => [o.id, o]));
-  const out: VoucherEntry[] = [];
+
+  // Гараар үүсгэсэн эрх бүр тусдаа; хөтөлбөрийнх төрлөөрөө нэг мөрөнд
+  type Group = {
+    key: string;
+    code: string;
+    name: string;
+    count: number;
+    faceValue: number;
+    balance: number;
+    startsAt: string;
+    endsAt: string | null;
+    orderIds: Set<string>;
+    products: Map<string, VoucherProductRow>;
+    shippingAmount: number;
+    shippingVoucherPaid: number;
+  };
+  const groups = new Map<string, Group>();
 
   for (const v of vouchers) {
     const all = uses.filter((u) => u.voucher_id === v.id);
@@ -176,19 +203,42 @@ export function summarizeVouchers(input: {
     };
     if (inPeriod.length === 0 && !(v.is_active && overlaps(win, period))) continue;
 
-    const products = new Map<string, VoucherProductRow>();
-    const orderIds = new Set<string>();
-    let shippingAmount = 0;
-    let shippingVoucherPaid = 0;
+    const program = v.kind ? VOUCHER_PROGRAM_NAMES[v.kind] : undefined;
+    const key = program ? `voucher-kind:${v.kind}` : `voucher:${v.id}`;
+    const existing = groups.get(key);
+    const g: Group = existing ?? {
+      key,
+      code: v.code,
+      name: program ?? (v.note?.trim() || "Эрхийн бичиг"),
+      count: 0,
+      faceValue: 0,
+      balance: 0,
+      startsAt: v.created_at,
+      endsAt: v.ends_at,
+      orderIds: new Set(),
+      products: new Map(),
+      shippingAmount: 0,
+      shippingVoucherPaid: 0,
+    };
+    if (!existing) {
+      groups.set(key, g);
+    } else {
+      if (v.created_at < g.startsAt) g.startsAt = v.created_at;
+      // Хугацаагүй эрх байвал бүлэг ч хугацаагүй
+      if (g.endsAt !== null && (v.ends_at === null || v.ends_at > g.endsAt)) g.endsAt = v.ends_at;
+    }
+    g.count += 1;
+    g.faceValue += Number(v.amount);
+    g.balance += Math.max(0, Number(v.amount) - spent);
 
     for (const u of inPeriod) {
       const o = orderById.get(u.order_id)!;
-      orderIds.add(o.id);
+      g.orderIds.add(o.id);
       const used = Number(u.amount);
       const shipGross = Number(o.shipping ?? 0) + Number(o.tax ?? 0);
       const fromShipping = Math.min(used, shipGross);
-      shippingAmount += shipGross;
-      shippingVoucherPaid += fromShipping;
+      g.shippingAmount += shipGross;
+      g.shippingVoucherPaid += fromShipping;
 
       const amounts = o.items.map((it) => Number(it.unit_price) * it.quantity);
       const goods = amounts.reduce((s, a) => s + a, 0) - Number(o.discount);
@@ -196,8 +246,8 @@ export function summarizeVouchers(input: {
       const shares = allocateByLargestRemainder(amounts, fromGoods);
 
       o.items.forEach((it, k) => {
-        const key = it.product_id ?? it.product_sku ?? it.product_name;
-        const row = products.get(key) ?? {
+        const pkey = it.product_id ?? it.product_sku ?? it.product_name;
+        const row = g.products.get(pkey) ?? {
           name: it.product_name,
           sku: it.product_sku,
           quantity: 0,
@@ -207,32 +257,34 @@ export function summarizeVouchers(input: {
         row.quantity += it.quantity;
         row.amount += amounts[k];
         row.voucherPaid += shares[k];
-        products.set(key, row);
+        g.products.set(pkey, row);
       });
     }
+  }
 
-    const list = [...products.values()].sort(
+  return [...groups.values()].map((g) => {
+    const list = [...g.products.values()].sort(
       (a, b) => b.amount - a.amount || a.name.localeCompare(b.name),
     );
     const sum = (f: (p: VoucherProductRow) => number) => list.reduce((s, p) => s + f(p), 0);
-    out.push({
-      key: `voucher:${v.id}`,
-      code: v.code,
-      name: v.note?.trim() || "Эрхийн бичиг",
-      faceValue: Number(v.amount),
-      balance: Math.max(0, Number(v.amount) - spent),
-      startsAt: v.created_at,
-      endsAt: v.ends_at,
-      orders: orderIds.size,
+    return {
+      key: g.key,
+      // Нэгтгэсэн мөрөнд код биш тоо нь харагдана
+      code: g.key.startsWith("voucher-kind:") ? `${g.count} эрх` : g.code,
+      name: g.name,
+      faceValue: g.faceValue,
+      balance: g.balance,
+      startsAt: g.startsAt,
+      endsAt: g.endsAt,
+      orders: g.orderIds.size,
       quantity: sum((p) => p.quantity),
-      amount: sum((p) => p.amount) + shippingAmount,
-      voucherPaid: sum((p) => p.voucherPaid) + shippingVoucherPaid,
-      shippingAmount,
-      shippingVoucherPaid,
+      amount: sum((p) => p.amount) + g.shippingAmount,
+      voucherPaid: sum((p) => p.voucherPaid) + g.shippingVoucherPaid,
+      shippingAmount: g.shippingAmount,
+      shippingVoucherPaid: g.shippingVoucherPaid,
       products: list,
-    });
-  }
-  return out;
+    };
+  });
 }
 
 /**
