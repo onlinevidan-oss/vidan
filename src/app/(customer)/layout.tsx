@@ -2,7 +2,7 @@ import { Header } from "@/components/customer/Header";
 import { Footer } from "@/components/customer/Footer";
 import { getPublicCommerceSettings } from "@/lib/queries/public-settings";
 import { formatMnt } from "@/lib/utils";
-import { SiteSnow } from "@/components/customer/seasonal/SiteSnow";
+import { SeasonalAnnounce } from "@/components/customer/seasonal/SeasonalAnnounce";
 
 export default async function CustomerLayout({
   children,
@@ -13,6 +13,7 @@ export default async function CustomerLayout({
   return (
     <>
       <div className="bg-brand-700 px-5 py-2 text-center text-[13px] text-white">
+        <SeasonalAnnounce />
         {formatMnt(commerce.min_order_amount)}-с дээш захиалгад хүргэлттэй
         {commerce.free_shipping_enabled &&
           ` · ${formatMnt(commerce.free_shipping_min)}-с дээш бол хүргэлт үнэгүй`}
@@ -22,8 +23,6 @@ export default async function CustomerLayout({
         {children}
       </main>
       <Footer />
-      {/* Баярын цас — огноогоор өөрөө асна (lib/season.ts) */}
-      <SiteSnow />
     </>
   );
 }

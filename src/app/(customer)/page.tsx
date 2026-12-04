@@ -4,6 +4,7 @@ import { ProductCard } from "@/components/customer/ProductCard";
 import { BrandStrip } from "@/components/customer/BrandStrip";
 import {
   getBrandsWithProductCount,
+  getCategoriesWithProductCount,
   getFeaturedProducts,
   getNewArrivals,
 } from "@/lib/queries/products";
@@ -14,17 +15,19 @@ import { ViewItemListEvent } from "@/components/analytics/EcommerceEvents";
 import { FRUIT_BRAND, FRUIT_PREVIEW, FRUIT_VARIETIES } from "@/lib/fruit-preview";
 import { activeSeason } from "@/lib/season";
 import { NewYearBanner } from "@/components/customer/seasonal/NewYearBanner";
+import { HolidayTable } from "@/components/customer/seasonal/HolidayTable";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export const revalidate = 60; // ISR: 1 минут
 
 export default async function HomePage() {
-  const [brands, featured, newArrivals, slides] = await Promise.all([
+  const [brands, featured, newArrivals, slides, categories] = await Promise.all([
     getBrandsWithProductCount(),
     getFeaturedProducts(4),
     getNewArrivals(4),
     getPublicHeroSlides(),
+    getCategoriesWithProductCount(),
   ]);
   // Баярын чимэглэл огноогоор (УБ) өөрөө асч унтарна — lib/season.ts
   const season = activeSeason();
@@ -36,6 +39,8 @@ export default async function HomePage() {
       <ViewItemListEvent listId="new_arrivals" listName="Шинээр нэмэгдсэн" items={newArrivals.map((product) => ({ item_id: product.id, item_name: product.name_mn, item_category: product.category?.name_mn ?? undefined, price: Number(product.price), quantity: 1 }))} />
       {/* ============ HERO CAROUSEL ============ */}
       <HeroCarousel slides={slides} />
+
+      {season?.id === "new-year" && <HolidayTable categories={categories} />}
 
       {/* ============ BRANDS (DB) ============ */}
       <section className="my-14">
