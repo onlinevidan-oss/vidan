@@ -19,7 +19,7 @@ const LIGHT_COLORS = ["#f6c445", "#2fa84f", "#ffffff", "#3b82f6", "#f97316"];
 
 function copy(s: Season) {
   if (s.daysLeft > 1)
-    return { eyebrow: "Шинэ оны баяр ойртлоо", title: `${s.year} он хүртэл`, sub: "Баярын ширээгээ эх орны амтаар бүрдүүлээрэй" };
+    return { eyebrow: "Шинэ оны баяр ойртлоо", title: `${s.year} он хүртэл`, sub: "Баярын ширээндээ VIDAN-тай" };
   if (s.daysLeft === 1)
     return { eyebrow: "12-р сарын 31", title: "Өнөө шөнө шинэ он!", sub: "Баярын ширээндээ юу дутуу байна? Бид хүргэж өгье" };
   return { eyebrow: "Шинэ оны мэнд", title: `${s.year} оны мэнд хүргэе! 🎉`, sub: "Шинэ он танд эрүүл энх, аз жаргал авчраасай" };
