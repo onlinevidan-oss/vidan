@@ -5,6 +5,8 @@ import { HeaderAccount } from "@/components/customer/HeaderAccount";
 import { CartButton } from "@/components/customer/CartButton";
 import { SearchBox } from "@/components/customer/SearchBox";
 import { FRUIT_BRAND, FRUIT_PREVIEW } from "@/lib/fruit-preview";
+import { SeasonalLights } from "@/components/customer/seasonal/SeasonalLights";
+import { SantaHat } from "@/components/customer/seasonal/SantaHat";
 
 function CatChip({ href, label }: { href: string; label: string }) {
   return (
@@ -24,7 +26,10 @@ export async function Header() {
     <header className="sticky top-0 z-50 bg-white shadow-[var(--shadow-brand-sm)]">
       <div className="mx-auto max-w-[1240px] px-5">
         <div className="flex items-center gap-6 py-3">
-          <Logo height={48} />
+          <div className="relative shrink-0">
+            <Logo height={48} />
+            <SantaHat />
+          </div>
 
           <div className="hidden md:block flex-1 max-w-[580px]">
             <SearchBox />
@@ -66,6 +71,8 @@ export async function Header() {
           </div>
         </nav>
       </div>
+      {/* Баярын гирлянд — огноогоор өөрөө асна (lib/season.ts) */}
+      <SeasonalLights />
     </header>
   );
 }

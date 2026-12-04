@@ -1,45 +1,28 @@
 import Link from "next/link";
 import type { Season } from "@/lib/season";
+import { Countdown } from "./Countdown";
+import { TreeBurst } from "./TreeBurst";
 
 /**
  * Шинэ жилийн тууз — нүүр хуудасны дээд хэсэгт (12-01 … 01-05).
- * Сервер компонент: хуудас ISR (60с) тул тоолол өдөр бүр шинэчлэгдэнэ.
- * Доторх цас зөвхөн CSS — `motion-reduce` үед зогсоно.
+ * Секунд тоологч, гацуур дээр дарвал конфетти, дотор нь цас, дээр нь
+ * анивчдаг гэрэл, доор нь цасан хунгар. Хөдөлгөөн бүхэн `motion-reduce`-д зогсоно.
  */
 
 // Тогтмол байрлал — SSR/hydration зөрөхгүй
 const FLAKES = [
-  [4, 0, 7], [12, 2.4, 9], [19, 1.1, 8], [27, 3.6, 10], [35, 0.6, 7.5],
-  [43, 2.9, 9.5], [51, 1.7, 8], [59, 4.2, 11], [66, 0.3, 8.5], [73, 2.1, 9],
-  [80, 3.3, 7], [87, 1.4, 10], [94, 2.7, 8.5],
+  [3, 0, 7], [10, 2.4, 9], [17, 1.1, 8], [24, 3.6, 10], [31, 0.6, 7.5],
+  [38, 2.9, 9.5], [45, 1.7, 8], [52, 4.2, 11], [59, 0.3, 8.5], [66, 2.1, 9],
+  [73, 3.3, 7], [80, 1.4, 10], [87, 2.7, 8.5], [94, 0.9, 9.5],
 ] as const;
+const LIGHT_COLORS = ["#f6c445", "#2fa84f", "#ffffff", "#3b82f6", "#f97316"];
 
 function copy(s: Season) {
   if (s.daysLeft > 1)
-    return {
-      eyebrow: "Шинэ оны баяр",
-      title: (
-        <>
-          {s.year} он хүртэл{" "}
-          <span className="rounded-lg bg-white px-2 py-0.5 text-brand-700 tabular-nums">
-            {s.daysLeft}
-          </span>{" "}
-          хоног
-        </>
-      ),
-      sub: "Баярын ширээгээ эх орны амтаар бүрдүүлээрэй",
-    };
+    return { eyebrow: "Шинэ оны баяр ойртлоо", title: `${s.year} он хүртэл`, sub: "Баярын ширээгээ эх орны амтаар бүрдүүлээрэй" };
   if (s.daysLeft === 1)
-    return {
-      eyebrow: "12-р сарын 31",
-      title: <>Өнөө шөнө шинэ он!</>,
-      sub: "Баярын ширээндээ юу дутуу байна? Бид хүргэж өгье",
-    };
-  return {
-    eyebrow: "Шинэ оны мэнд",
-    title: <>{s.year} оны мэнд хүргэе!</>,
-    sub: "Шинэ он танд эрүүл энх, аз жаргал авчраасай",
-  };
+    return { eyebrow: "12-р сарын 31", title: "Өнөө шөнө шинэ он!", sub: "Баярын ширээндээ юу дутуу байна? Бид хүргэж өгье" };
+  return { eyebrow: "Шинэ оны мэнд", title: `${s.year} оны мэнд хүргэе! 🎉`, sub: "Шинэ он танд эрүүл энх, аз жаргал авчраасай" };
 }
 
 export function NewYearBanner({ season }: { season: Season }) {
@@ -47,8 +30,14 @@ export function NewYearBanner({ season }: { season: Season }) {
   return (
     <section
       aria-label="Шинэ оны баяр"
-      className="relative mt-5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#7a1013] via-brand-700 to-brand-600 text-white shadow-[var(--shadow-brand-md)]"
+      className="relative mt-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#5e0b0e] via-brand-700 to-brand-600 text-white shadow-[var(--shadow-brand-lg)]"
     >
+      {/* Гэрэлт цацраг — арын гүн */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(246,196,69,0.35),transparent_65%)]"
+      />
+
       {/* Цас */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {FLAKES.map(([left, delay, dur], i) => (
@@ -58,7 +47,7 @@ export function NewYearBanner({ season }: { season: Season }) {
             style={
               {
                 left: `${left}%`,
-                fontSize: i % 3 === 0 ? 14 : 9,
+                fontSize: i % 3 === 0 ? 14 : 8,
                 animationDelay: `${delay}s`,
                 "--dur": `${dur}s`,
                 "--drift": `${i % 2 ? 14 : -10}px`,
@@ -70,35 +59,60 @@ export function NewYearBanner({ season }: { season: Season }) {
         ))}
       </div>
 
-      {/* Алтан гирлянд — дээд ирмэг */}
-      <div
-        aria-hidden
-        className="absolute inset-x-0 top-0 h-[3px] bg-[repeating-linear-gradient(90deg,#f6c445_0_18px,transparent_18px_30px)] opacity-80"
-      />
+      {/* Дээд ирмэгийн гэрэл */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1.5 flex justify-around px-3">
+        {Array.from({ length: 18 }, (_, i) => (
+          <span
+            key={i}
+            className="h-2 w-2 rounded-full motion-reduce:[animation:none]"
+            style={{
+              background: LIGHT_COLORS[i % LIGHT_COLORS.length],
+              color: LIGHT_COLORS[i % LIGHT_COLORS.length],
+              animation: `twinkle ${1.4 + (i % 3) * 0.5}s ease-in-out ${(i % 4) * 0.35}s infinite`,
+            }}
+          />
+        ))}
+      </div>
 
-      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-6">
-        <span
-          aria-hidden
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/15 text-[26px] ring-1 ring-white/25"
-        >
-          🎄
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#f6c445]">
-            {c.eyebrow}
+      <div className="relative flex flex-wrap items-center gap-x-5 gap-y-4 px-4 pb-7 pt-6 sm:px-6 md:flex-nowrap">
+        <div className="flex min-w-0 basis-full items-center gap-4 md:basis-auto md:flex-1">
+          <TreeBurst />
+          <div className="min-w-0">
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f6c445]">
+              {c.eyebrow}
+            </div>
+            <div className="font-display mt-0.5 text-xl font-black leading-tight sm:text-2xl">{c.title}</div>
+            <p className="mt-1 text-[13px] text-white/85">{c.sub}</p>
           </div>
-          <div className="font-display mt-0.5 text-lg font-extrabold leading-snug sm:text-xl">
-            {c.title}
-          </div>
-          <p className="mt-0.5 text-[13px] text-white/85">{c.sub}</p>
         </div>
+
+        {season.daysLeft >= 1 && (
+          <div className="max-md:w-full max-md:[&>div]:justify-center">
+            <Countdown year={season.year} fallbackDays={season.daysLeft} />
+          </div>
+        )}
+
         <Link
           href="/products"
-          className="ml-auto inline-flex h-10 shrink-0 items-center rounded-xl bg-white px-4 text-[13px] font-extrabold text-brand-700 transition hover:bg-cream max-sm:w-full max-sm:justify-center"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#f6c445] px-5 text-[14px] font-extrabold text-ink-900 shadow-sm transition hover:brightness-105 max-md:w-full"
         >
-          Баярын захиалга өгөх →
+          🎁 Баярын захиалга өгөх
         </Link>
       </div>
+
+      {/* Доод цасан хунгар */}
+      <svg
+        aria-hidden
+        viewBox="0 0 1200 24"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-4 w-full"
+      >
+        <path
+          d="M0 24 V14 C80 4 140 18 220 12 C300 6 360 20 440 14 C520 8 580 4 660 12 C740 20 800 8 880 10 C960 12 1020 22 1100 12 C1150 6 1180 10 1200 12 V24 Z"
+          fill="#fff"
+          opacity="0.95"
+        />
+      </svg>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CookieSettingsButton } from "@/components/analytics/CookieSettingsButton";
+import { FooterSnowcap } from "@/components/customer/seasonal/FooterSnowcap";
 
 const FB_PAGE = "https://www.facebook.com/vidanofficial";
 /** Ажлын байрны зар — Zangia дээрх компанийн хуудас */
@@ -8,7 +9,8 @@ const JOBS_PAGE = "https://www.zangia.mn/company/durvunulzii";
 
 export function Footer() {
   return (
-    <footer className="mt-16 bg-ink-900 px-5 py-14 text-white">
+    <footer className="relative mt-16 bg-ink-900 px-5 py-14 text-white">
+      <FooterSnowcap />
       <div className="mx-auto max-w-[1240px]">
         <div className="mb-10 grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
           <div>
