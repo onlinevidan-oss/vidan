@@ -2,6 +2,7 @@ import { Header } from "@/components/customer/Header";
 import { Footer } from "@/components/customer/Footer";
 import { getPublicCommerceSettings } from "@/lib/queries/public-settings";
 import { formatMnt } from "@/lib/utils";
+import { SiteSnow } from "@/components/customer/seasonal/SiteSnow";
 
 export default async function CustomerLayout({
   children,
@@ -21,6 +22,8 @@ export default async function CustomerLayout({
         {children}
       </main>
       <Footer />
+      {/* Баярын цас — огноогоор өөрөө асна (lib/season.ts) */}
+      <SiteSnow />
     </>
   );
 }
