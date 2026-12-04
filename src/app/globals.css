@@ -179,6 +179,6 @@
 }
 /* Логоны малгай бага зэрэг дүүжлэх */
 @keyframes hat-sway {
-  0%, 100% { transform: rotate(14deg); }
-  50%      { transform: rotate(8deg); }
+  0%, 100% { transform: rotate(-12deg); }
+  50%      { transform: rotate(-6deg); }
 }
