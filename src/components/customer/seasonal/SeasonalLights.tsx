@@ -4,7 +4,7 @@ import { useSeasonId } from "./useSeason";
 
 /**
  * Толгой хэсгийн доод ирмэгт өлгөөтэй гэрлэн гирлянд (бүх хуудсанд).
- * Header-ийн `relative`/sticky дотор `top-full`-ээр унжина. Дарагдахгүй.
+ * Толгой хэсгийн хамгийн доод мөр (урсгал дотор). Дарагдахгүй.
  */
 const COLORS = ["#e3262a", "#f6c445", "#2fa84f", "#3b82f6", "#f97316"];
 const BULBS = 64; // 64 × 40px = 2560px — өргөн дэлгэцийг ч дүүргэнэ
@@ -16,7 +16,9 @@ export function SeasonalLights() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-full h-[22px] overflow-hidden"
+      // Урсгал дотор (absolute биш): толгой хэсгийг 22px өндөрсгөнө —
+      // доош унжвал /products-ийн "Нүүр / Бүтээгдэхүүн"-ийг дардаг байсан.
+      className="pointer-events-none relative h-[22px] overflow-hidden"
     >
       <div className="flex w-max">
         {Array.from({ length: BULBS }, (_, i) => {
