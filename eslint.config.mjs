@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Зэрэгцээ сессийн git worktree-ууд. Тус бүр өөрийн эх кодтой, өөрөө
+    // lint хийгддэг; тэдний .next бүтээц нь энд 79 мянган хуурамч алдаа
+    // өгч `npm run lint`-ийг хэрэглэх боломжгүй болгож байв.
+    ".claude/**",
   ]),
 ]);
 
