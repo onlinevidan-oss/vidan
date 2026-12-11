@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatMnt } from "@/lib/utils";
+import { activeSeason } from "@/lib/season";
 import { LOYALTY_ANCHORS, type ReferralView } from "@/lib/loyalty";
 
 /**
@@ -12,7 +13,14 @@ export function ReferralCard({ view }: { view: ReferralView }) {
   const [copied, setCopied] = useState(false);
   if (view.state !== "active") return null;
 
-  const shareText = `VIDAN — Эх орны хөрснөөс таны гарт. Миний урилгаар орж захиалаарай: ${view.url}`;
+  // Урьсан хүн найз нь анх захиалахад бэлэг авдаг тул эхлээд захиалгад
+  // уриална. Найз өөрөө шууд бэлэг авахгүй, харин бүртгүүлээд өөрөө урих
+  // эрхтэй болдог — "та ч бас … урьж" нь үнэн. Шинэ жилийн үеэр
+  // (lib/season.ts, 12-01…01-05) баярын уриа, бусад үед энгийн.
+  const opener = activeSeason()
+    ? "VIDAN — Шинэ жилийн бэлэг, баярын ширээнд 🎄"
+    : "VIDAN — Эх орны хөрснөөс таны гарт.";
+  const shareText = `${opener} Шилтэй бүтээгдэхүүнээс захиалаад, найзаа уриад ${formatMnt(view.amount)}-ийн урамшууллын эзэн болоорой 👉 ${view.url}`;
 
   async function copy(url: string) {
     try {
