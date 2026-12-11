@@ -65,10 +65,12 @@ export default async function ReferralPage({ params }: PageProps<"/r/[code]">) {
     not_new: {
       icon: "💚",
       title: "Та манай хэрэглэгч байна",
+      // Урилга зөвхөн анхны захиалгад хүчинтэй — гэхдээ "хүчингүй" гэж
+      // хэлэхгүй (эзний хүсэлт), өөрөө урихад урина
       text: (
         <>
-          Урилга зөвхөн VIDAN-аас анх удаа захиалж буй хүнд хүчинтэй. Та өөрөө найзуудаа урьж{" "}
-          <strong className="text-ink-900">{amount}-ийн эрх</strong> аваарай.
+          Та найзаа уриад <strong className="text-ink-900">{amount}-ийн урамшууллаа</strong>{" "}
+          аваарай.
         </>
       ),
       href: "/account",
