@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatMnt } from "@/lib/utils";
-import type { ReferralView } from "@/lib/loyalty";
+import { LOYALTY_ANCHORS, type ReferralView } from "@/lib/loyalty";
 
 /**
  * "Миний мэдээлэл" — Найзаа урих (0059). Холбоосоо хуулж эсвэл
@@ -38,7 +38,10 @@ export function ReferralCard({ view }: { view: ReferralView }) {
   }
 
   return (
-    <div className="rounded-2xl border border-brand-200 bg-brand-50 p-5">
+    <div
+      id={LOYALTY_ANCHORS.referral}
+      className="scroll-mt-60 rounded-2xl border border-brand-200 bg-brand-50 p-5"
+    >
       <div className="font-display text-sm font-extrabold text-brand-700">👋 Найзаа урих</div>
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink-700">
         Найз тань таны холбоосоор орж анхны захиалгаа хийхэд танд{" "}

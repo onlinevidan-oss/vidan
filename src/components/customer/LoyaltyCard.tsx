@@ -1,6 +1,6 @@
 import { formatUbDate } from "@/lib/datetime";
 import { formatMnt } from "@/lib/utils";
-import { FIFTH_ORDER_TARGET, type FifthOrderView } from "@/lib/loyalty";
+import { FIFTH_ORDER_TARGET, LOYALTY_ANCHORS, type FifthOrderView } from "@/lib/loyalty";
 
 export type MyVoucher = { code: string; balance: number; endsAt: string | null; kind: string };
 
@@ -17,7 +17,10 @@ export function LoyaltyCard({ view, vouchers }: { view: FifthOrderView; vouchers
   if (view.state === "hidden" && vouchers.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-lime-300 bg-lime-50 p-5">
+    <div
+      id={LOYALTY_ANCHORS.fifthOrder}
+      className="scroll-mt-60 rounded-2xl border border-lime-300 bg-lime-50 p-5"
+    >
       {view.state === "progress" && (
         <>
           <div className="font-display text-sm font-extrabold text-lime-700">

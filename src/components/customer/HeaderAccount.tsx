@@ -5,11 +5,13 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { UserMenu } from "@/components/customer/UserMenu";
 import { FruitToast } from "@/components/customer/FruitToast";
+import { fifthOrderView, loyaltyMenu, type LoyaltyMenu } from "@/lib/loyalty";
 
 type AccountState = {
   name: string | null;
   phone: string | null;
   isStaff: boolean;
+  loyalty: LoyaltyMenu;
 } | null;
 
 export function HeaderAccount() {
@@ -24,15 +26,36 @@ export function HeaderAccount() {
         if (active) setLoaded(true);
         return;
       }
-      const [{ data: profile }, { data: staff }] = await Promise.all([
-        supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
-        supabase.from("staff").select("id").eq("id", user.id).eq("is_active", true).maybeSingle(),
-      ]);
+      const [{ data: profile }, { data: staff }, { data: loyaltyRow }, { data: fifth }] =
+        await Promise.all([
+          supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
+          supabase.from("staff").select("id").eq("id", user.id).eq("is_active", true).maybeSingle(),
+          // Урамшууллын хөтөлбөр (0058, 0059) — цэсний "Найзаа урих", "5 дахь"
+          // мөрүүд; алдаа гарвал зүгээр нуугдана
+          supabase.from("site_settings").select("value").eq("key", "loyalty").maybeSingle(),
+          supabase.rpc("my_fifth_order_progress"),
+        ]);
+      const p = Array.isArray(fifth) ? fifth[0] : null;
       if (active) {
         setAccount({
           name: profile?.full_name ?? null,
           phone: profile?.phone ?? user.phone ?? null,
           isStaff: Boolean(staff),
+          loyalty: loyaltyMenu({
+            isStaff: Boolean(staff),
+            loyalty: loyaltyRow?.value,
+            fifth: fifthOrderView(
+              p
+                ? {
+                    active: !!p.active,
+                    paidOrders: Number(p.paid_orders),
+                    rewarded: !!p.rewarded,
+                    amount: Number(p.amount),
+                  }
+                : null,
+            ),
+            now: new Date(),
+          }),
         });
         setLoaded(true);
       }
@@ -44,7 +67,12 @@ export function HeaderAccount() {
   if (account) {
     return (
       <>
-        <UserMenu name={account.name} phone={account.phone} isStaff={account.isStaff} />
+        <UserMenu
+          name={account.name}
+          phone={account.phone}
+          isStaff={account.isStaff}
+          loyalty={account.loyalty}
+        />
         <FruitToast />
       </>
     );

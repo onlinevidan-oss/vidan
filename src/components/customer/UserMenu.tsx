@@ -3,15 +3,19 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { formatPhone } from "@/lib/utils";
+import { LOYALTY_ANCHORS, type LoyaltyMenu } from "@/lib/loyalty";
 
 export function UserMenu({
   name,
   phone,
   isStaff,
+  loyalty,
 }: {
   name: string | null;
   phone: string | null;
   isStaff?: boolean;
+  /** "Миний мэдээлэл" дээрх урамшууллын карт харагдах эсэх */
+  loyalty?: LoyaltyMenu;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -50,7 +54,7 @@ export function UserMenu({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-56 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[var(--shadow-brand-lg)]">
+        <div className="absolute right-0 top-full z-10 mt-2 w-56 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[var(--shadow-brand-lg)]">
           <div className="border-b border-ink-100 p-3">
             <div className="font-bold text-ink-900">{name || "Шинэ хэрэглэгч"}</div>
             {phone && (
@@ -95,6 +99,24 @@ export function UserMenu({
             >
               📍 Хаягууд
             </a>
+            {loyalty?.referral && (
+              <Link
+                href={`/account#${LOYALTY_ANCHORS.referral}`}
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50"
+              >
+                👋 Найзаа урих
+              </Link>
+            )}
+            {loyalty?.fifthOrder && (
+              <Link
+                href={`/account#${LOYALTY_ANCHORS.fifthOrder}`}
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-lime-700 transition hover:bg-lime-50"
+              >
+                🎁 5 дахь захиалгад бэлэг
+              </Link>
+            )}
             <div className="my-1 h-px bg-ink-100" />
             <form action="/auth/logout" method="POST">
               <button

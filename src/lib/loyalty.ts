@@ -158,3 +158,33 @@ export function applyLoyaltyEdit(
   }
   return { ok: true, value };
 }
+
+/**
+ * Толгойн хэрэглэгчийн цэс — "Найзаа урих", "5 дахь захиалгад бэлэг" мөр.
+ * "Миний мэдээлэл" дээрх карт руу (anchor) шууд гүйлгэнэ. Карт харагдах
+ * үед л гарна: ажилтанд хоёулаа гарахгүй (DB ч тэднийг хасдаг), урих нь
+ * хөтөлбөр асаалттай, хугацаандаа байхад; 5 дахь нь картын төлөвөөр.
+ */
+export const LOYALTY_ANCHORS = { referral: "urih", fifthOrder: "beleg" } as const;
+
+export type LoyaltyMenu = { referral: boolean; fifthOrder: boolean };
+
+/** Хөтөлбөр асаалттай, [starts_at, ends_at) хугацаанд — DB-ийн referral_program_open-той ижил */
+export function loyaltyProgramOpen(p: LoyaltyProgram, now: Date): boolean {
+  const t = now.getTime();
+  return p.enabled && t >= Date.parse(p.starts_at) && t < Date.parse(p.ends_at);
+}
+
+export function loyaltyMenu(input: {
+  isStaff: boolean;
+  /** site_settings('loyalty').value */
+  loyalty: unknown;
+  fifth: FifthOrderView;
+  now: Date;
+}): LoyaltyMenu {
+  if (input.isStaff) return { referral: false, fifthOrder: false };
+  return {
+    referral: loyaltyProgramOpen(normalizeLoyalty(input.loyalty).referral, input.now),
+    fifthOrder: input.fifth.state !== "hidden",
+  };
+}

@@ -151,7 +151,7 @@ export function CommerceSettingsForm({
         {formatMnt(form.shipping_over)} · дараа нь {form.shipping_step_qty}ш тутамд +
         {formatMnt(form.shipping_step_price)}
         {form.free_shipping_enabled
-          ? ` · ${formatMnt(form.free_shipping_min)}-с дээш бол үнэгүй`
+          ? ` · ${formatMnt(form.free_shipping_min)}-с дээш захиалгад үнэгүй`
           : ""}
       </div>
 

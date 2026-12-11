@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import {
   applyLoyaltyEdit,
   fifthOrderView,
+  loyaltyMenu,
   normalizeLoyalty,
   referralUrl,
   referralView,
@@ -113,5 +114,53 @@ describe("normalizeLoyalty / applyLoyaltyEdit", () => {
     assert.equal(applyLoyaltyEdit(stored, { fifth_order: { enabled: true, amount: 0, limit: 50 } }).ok, false);
     assert.equal(applyLoyaltyEdit(stored, { fifth_order: { enabled: true, amount: 5000.5, limit: 50 } }).ok, false);
     assert.equal(applyLoyaltyEdit(stored, { fifth_order: { enabled: true, amount: 5000, limit: -1 } }).ok, false);
+  });
+});
+
+describe("loyaltyMenu", () => {
+  const program = {
+    enabled: true,
+    amount: 5000,
+    limit: 50,
+    starts_at: "2026-12-01T00:00:00+08:00",
+    ends_at: "2027-06-01T00:00:00+08:00",
+    voucher_ends_at: "2027-05-31T23:59:59+08:00",
+  };
+  const loyalty = { fifth_order: program, referral: program };
+  const now = new Date("2026-12-11T12:00:00+08:00");
+  const progress = { state: "progress", done: 1, remaining: 4, amount: 5000 } as const;
+
+  test("хэрэглэгчид хоёулаа гарна", () => {
+    assert.deepEqual(loyaltyMenu({ isStaff: false, loyalty, fifth: progress, now }), {
+      referral: true,
+      fifthOrder: true,
+    });
+  });
+
+  test("ажилтанд юу ч гарахгүй", () => {
+    assert.deepEqual(loyaltyMenu({ isStaff: true, loyalty, fifth: progress, now }), {
+      referral: false,
+      fifthOrder: false,
+    });
+  });
+
+  test("урих унтраалттай эсвэл тохиргоо байхгүй бол гарахгүй", () => {
+    const off = { ...loyalty, referral: { ...program, enabled: false } };
+    assert.equal(loyaltyMenu({ isStaff: false, loyalty: off, fifth: progress, now }).referral, false);
+    assert.equal(loyaltyMenu({ isStaff: false, loyalty: null, fifth: progress, now }).referral, false);
+  });
+
+  test("урих хугацааны гадна гарахгүй (дуусах агшин орохгүй)", () => {
+    const at = (s: string) => loyaltyMenu({ isStaff: false, loyalty, fifth: progress, now: new Date(s) }).referral;
+    assert.equal(at("2026-11-30T23:59:59+08:00"), false);
+    assert.equal(at("2026-12-01T00:00:00+08:00"), true);
+    assert.equal(at("2027-06-01T00:00:00+08:00"), false);
+  });
+
+  test("5 дахь нь картын төлөвөөр — нуугдсан бол гарахгүй, авсан бол гарна", () => {
+    const m = (fifth: Parameters<typeof loyaltyMenu>[0]["fifth"]) =>
+      loyaltyMenu({ isStaff: false, loyalty, fifth, now }).fifthOrder;
+    assert.equal(m({ state: "hidden" }), false);
+    assert.equal(m({ state: "rewarded", amount: 5000 }), true);
   });
 });
