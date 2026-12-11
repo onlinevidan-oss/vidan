@@ -56,6 +56,10 @@ export async function Header() {
         <nav className="border-t border-ink-200 overflow-x-auto">
           <div className="flex gap-1 py-2.5 whitespace-nowrap">
             <CatChip href="/products" label="Бүгд" />
+            {/* 2026-12-11 SEO: доорх чипүүд бүгд БРЭНД руу чиглэдэг байсан —
+                ангилал руу сайт даяар нэг ч холбоос байгаагүй (аудитын гол
+                олдвор). Нэг чипээр /categories-ийг бүх хуудсанд нээв. */}
+            <CatChip href="/categories" label="Ангиллууд" />
             {brands.map((b) => (
               <CatChip
                 key={b.id}

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { FilterPanel } from "@/components/customer/FilterPanel";
 import { ProductCard } from "@/components/customer/ProductCard";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
+  getBrandBySlug,
   getBrands,
   getCategoriesWithProductCount,
+  getCategoryBySlug,
   getProducts,
   type ProductSort,
 } from "@/lib/queries/products";
@@ -12,7 +15,33 @@ import { SearchEvent, ViewItemListEvent } from "@/components/analytics/Ecommerce
 
 export async function generateMetadata({ searchParams }: PageProps<"/products">): Promise<Metadata> {
   const params = await searchParams;
-  const shouldNoIndex = typeof params.search === "string" || typeof params.sort === "string";
+  const categorySlug = typeof params.category === "string" ? params.category : undefined;
+  const brandSlug = typeof params.brand === "string" ? params.brand : undefined;
+
+  // Байхгүй ангилал/брэнд → 404. Өмнө нь 200 + `index` буцаад хоосон
+  // жагсаалт үзүүлдэг байсан (soft 404) тул Google 30 орчим хог хаягийг
+  // "крол хийсэн ч аваагүй" гэж хуримтлуулсан. 2026-12-11 SEO аудит.
+  // getCategoryBySlug / getBrandBySlug хоёул cache()-тэй тул хуудасны
+  // биетэй нэг л DB залгалт хуваалцана.
+  const [category, brand] = await Promise.all([
+    categorySlug ? getCategoryBySlug(categorySlug) : null,
+    brandSlug ? getBrandBySlug(brandSlug) : null,
+  ]);
+  if ((categorySlug && !category) || (brandSlug && !brand)) {
+    return { title: "Олдсонгүй", robots: { index: false, follow: false } };
+  }
+
+  // Шүүлттэй бүх хувилбарыг индексээс хасна: нэг хэмжээст шүүлт бүрд
+  // аль хэдийн canonical буух хуудас бий (/categories/X, /brands/X),
+  // хослолууд нь зүгээр л давхардал үүсгэдэг. follow: true — жин урсана.
+  const shouldNoIndex =
+    categorySlug !== undefined ||
+    brandSlug !== undefined ||
+    typeof params.search === "string" ||
+    typeof params.sort === "string" ||
+    params.new === "true" ||
+    params.sale === "true";
+
   return {
     title: "Бүтээгдэхүүн",
     description: "VIDAN, Алимхан, Мангас, Owolovo брэндийн нухаш, даршилсан ногоо, чанамал, зөгийн бал болон шүүсийг онлайнаар захиалаарай.",
@@ -37,10 +66,38 @@ export default async function ProductsPage({
   const search = typeof params.search === "string" ? params.search : undefined;
   const sort = (typeof params.sort === "string" ? params.sort : "newest") as ProductSort;
 
+  // Байхгүй ангилал/брэнд → жинхэнэ 404 (өмнө нь 200 + хоосон жагсаалт).
+  // getCategoriesWithProductCount-д үндэслэж БОЛОХГҮЙ: getProducts-ийн хоосон
+  // үр дүн нь "байхгүй ангилал" ба "хоосон ангилал" хоёрыг ялгахгүй
+  // (categories!inner join). Хоёул cache()-тэй тул generateMetadata-тай нэг л
+  // DB залгалт хуваалцана.
+  const [category, brand] = await Promise.all([
+    categorySlug ? getCategoryBySlug(categorySlug) : null,
+    brandSlug ? getBrandBySlug(brandSlug) : null,
+  ]);
+  if ((categorySlug && !category) || (brandSlug && !brand)) notFound();
+
+  // `?category=X` ГАНЦААРАА ирвэл /categories/X-тэй яг ижил агуулга харуулдаг
+  // ч canonical нь /products руу заадаг байсан — Google аль нь жинхэнэ болохыг
+  // ялгаж чадахгүй ("Duplicate without user-selected canonical", 4 хаяг).
+  // 308-аар нэгтгэнэ: redirect() биш (тэр 307 буцаадаг тул жин шилжихгүй).
+  // Энэ хаяг UI-аас хүрэх замгүй — доорх ангиллын холбоос /categories/X руу
+  // чиглэдэг — тул зөвхөн хуучин/гадны холбоосоор л ирнэ.
+  const hasOtherFilters =
+    brandSlug !== undefined ||
+    isNew ||
+    saleOnly ||
+    search !== undefined ||
+    typeof params.sort === "string";
+  if (categorySlug && !hasOtherFilters) {
+    permanentRedirect(`/categories/${categorySlug}`);
+  }
+
   const [categories, brands] = await Promise.all([
     getCategoriesWithProductCount(),
     getBrands(),
   ]);
+  // Дээр баталсан тул жагсаалтаас заавал олдоно (союз төрөл үүсгэхгүй).
   const activeBrand = brands.find((b) => b.slug === brandSlug);
 
   // Хайлтын үг брэндийн нэртэй таарвал (жнь. "owolovo", "мангас")
@@ -154,7 +211,7 @@ export default async function ProductsPage({
             <ul className="space-y-1.5">
               <li>
                 <Link
-                  href={brandSlug ? `/products?brand=${brandSlug}` : "/products"}
+                  href="/products"
                   className={
                     !categorySlug && !isNew && !saleOnly
                       ? "flex items-center justify-between rounded-lg bg-brand-100 px-3 py-2 text-sm font-bold text-brand-700"
@@ -167,11 +224,12 @@ export default async function ProductsPage({
               {categories.map((c) => (
                 <li key={c.id}>
                   <Link
-                    href={
-                      brandSlug
-                        ? `/products?brand=${brandSlug}&category=${c.slug}`
-                        : `/categories/${c.slug}`
-                    }
+                    // Үргэлж /categories/X. Өмнө нь брэнд сонгоостой үед
+                    // `?brand=X&category=Y` үүсгэдэг байсан нь 13 хоосон
+                    // хослолыг крол хийлгэсэн (жнь. Мангас + зөгийн бал).
+                    // Брэндийн холбоос нь аль хэдийн /brands/X руу чиглэдэг
+                    // тул энэ нь тэр загвартай нийцнэ. 2026-12-11 SEO аудит.
+                    href={`/categories/${c.slug}`}
                     className={
                       categorySlug === c.slug
                         ? "flex items-center justify-between rounded-lg bg-brand-100 px-3 py-2 text-sm font-bold text-brand-700"
@@ -240,6 +298,7 @@ export default async function ProductsPage({
 
             <SortForm
               currentSort={sort}
+              currentBrand={brandSlug}
               currentCategory={categorySlug}
               currentNew={isNew}
               currentSale={saleOnly}
@@ -278,12 +337,14 @@ export default async function ProductsPage({
 
 function SortForm({
   currentSort,
+  currentBrand,
   currentCategory,
   currentNew,
   currentSale,
   currentSearch,
 }: {
   currentSort: ProductSort;
+  currentBrand?: string;
   currentCategory?: string;
   currentNew: boolean;
   currentSale: boolean;
@@ -292,6 +353,9 @@ function SortForm({
   return (
     <form method="get" className="flex flex-wrap items-center gap-2">
       {/* Persist other filters as hidden inputs */}
+      {/* brand-ыг хадгалдаггүй байсан — брэнд шүүлттэй үед эрэмбэ солиход
+          шүүлтүүр чимээгүй алга болдог алдаа байв. */}
+      {currentBrand && <input type="hidden" name="brand" value={currentBrand} />}
       {currentCategory && <input type="hidden" name="category" value={currentCategory} />}
       {currentNew && <input type="hidden" name="new" value="true" />}
       {currentSale && <input type="hidden" name="sale" value="true" />}

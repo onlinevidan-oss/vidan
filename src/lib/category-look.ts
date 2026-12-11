@@ -10,6 +10,7 @@ const LOOK: Record<string, { emoji: string; tint: string; deco: string[] }> = {
   amtlagch: { emoji: "🌶️", tint: "#fde6d8", deco: ["🌶️", "🧄", "🧅"] },
   honey: { emoji: "🍯", tint: "#fdf2cf", deco: ["🍯", "🐝", "🌼"] },
   shuus: { emoji: "🧃", tint: "#fde9d6", deco: ["🧃", "🥕", "🍎"] },
+  "shinekhen-jims": { emoji: "🍎", tint: "#fdeae9", deco: ["🍎", "🍏", "🧺"] },
 };
 const DEFAULT = { emoji: "🫙", tint: "#f5efe3", deco: ["🫙", "🥕", "🍎"] };
 

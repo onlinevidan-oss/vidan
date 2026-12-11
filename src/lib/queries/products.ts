@@ -109,7 +109,9 @@ export const getBrandBySlug = cache(async (slug: string) => {
   return data;
 });
 
-export async function getCategories() {
+// cache(): Footer нь сайтын БҮХ хуудсанд рендерлэгддэг тул нэг хүсэлтэд
+// нэгээс олон дуудлага гарахаас сэргийлнэ.
+export const getCategories = cache(async () => {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("categories")
@@ -118,7 +120,7 @@ export async function getCategories() {
     .order("sort_order");
   if (error) throw error;
   return data ?? [];
-}
+});
 
 export const getCategoryBySlug = cache(async (slug: string) => {
   const supabase = createPublicClient();
@@ -132,9 +134,12 @@ export const getCategoryBySlug = cache(async (slug: string) => {
   return data;
 });
 
-export async function getCategoriesWithProductCount() {
+export const getCategoriesWithProductCount = cache(async () => {
   const supabase = createPublicClient();
-  const [{ data: cats }, { data: prods }] = await Promise.all([
+  const [
+    { data: cats, error: catsError },
+    { data: prods, error: prodsError },
+  ] = await Promise.all([
     supabase
       .from("categories")
       .select("id, name_mn, slug, emoji, color_gradient")
@@ -142,6 +147,11 @@ export async function getCategoriesWithProductCount() {
       .order("sort_order"),
     supabase.from("products").select("category_id").eq("is_active", true),
   ]);
+  // Алдааг заавал шиднэ: үгүй бол сан унахад чимээгүй [] буцаж,
+  // ангиллын бүх дотоод холбоос (нүүр, Footer, /categories) нэг зэрэг
+  // алга болно — SEO-гийн хувьд хамгийн хортой тохиолдол.
+  if (catsError) throw catsError;
+  if (prodsError) throw prodsError;
 
   const countByCategory = new Map<string, number>();
   (prods ?? []).forEach((p) => {
@@ -157,7 +167,7 @@ export async function getCategoriesWithProductCount() {
     ...c,
     product_count: countByCategory.get(c.id) ?? 0,
   }));
-}
+});
 
 // =========================================================
 // Catalog
@@ -230,7 +240,10 @@ export const getProductBySlug = cache(async (slug: string) => {
       images:product_images(id, url, sort_order)
     `)
     .eq("slug", slug)
-    .eq("is_active", true)
+    // `is_active` шүүлтүүр ЗОРИУД байхгүй: RLS полиси нь
+    // `using (is_active or keep_page)` (0060) тул идэвхгүй боловч
+    // keep_page=true бараа л уншигдана — "Дууссан" гэж харагдах хуудас.
+    // Бусад бүх нийтийн query (жагсаалт, нүүр, sitemap) өөрсдөө шүүдэг.
     .maybeSingle();
   if (error) throw error;
   return data;

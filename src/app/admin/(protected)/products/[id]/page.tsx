@@ -61,6 +61,12 @@ export default async function EditProductPage({
             is_featured: product.is_featured,
             is_new: product.is_new,
             is_bio: product.is_bio,
+            // 2026-12-11: ЭНЭ МӨР ДУТУУ БАЙСАН. ProductForm нь
+            // `initialValues?.heart_program ?? false` уншдаг, payloadToRow нь
+            // түүнийг бичдэг тул бараа засах бүрт "Хүрэн зүрх" чагт чимээгүй
+            // унтарч байв (3 бараад асаалттай байсан).
+            heart_program: product.heart_program,
+            keep_page: product.keep_page,
             tags: product.tags ?? [],
             meta_description: product.meta_description ?? "",
           }}

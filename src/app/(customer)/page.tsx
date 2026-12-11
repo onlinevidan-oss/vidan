@@ -2,8 +2,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { ProductCard } from "@/components/customer/ProductCard";
 import { BrandStrip } from "@/components/customer/BrandStrip";
+import { CategoryGrid } from "@/components/customer/CategoryCards";
 import {
   getBrandsWithProductCount,
+  getCategoriesWithProductCount,
   getFeaturedProducts,
   getNewArrivals,
 } from "@/lib/queries/products";
@@ -20,8 +22,9 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 export const revalidate = 60; // ISR: 1 минут
 
 export default async function HomePage() {
-  const [brands, featured, newArrivals, slides] = await Promise.all([
+  const [brands, categories, featured, newArrivals, slides] = await Promise.all([
     getBrandsWithProductCount(),
+    getCategoriesWithProductCount(),
     getFeaturedProducts(4),
     getNewArrivals(4),
     getPublicHeroSlides(),
@@ -60,6 +63,27 @@ export default async function HomePage() {
               : brands
           }
         />
+      </section>
+
+      {/* ============ CATEGORIES (DB) ============ */}
+      {/* 2026-12-11 SEO: нүүр хуудаснаас ангилал руу холбоос БАЙГААГҮЙ —
+          ангиллын хуудсууд хамгийн өндөр CTR-тэй мөртлөө харалт хүрэхгүй
+          байсан гол шалтгаан (аудит). */}
+      <section className="my-14">
+        <div className="mb-6 flex items-end justify-between">
+          <div>
+            <h2 className="font-display text-xl md:text-2xl font-bold tracking-tight text-ink-900">
+              Ангиллаар сонгох
+            </h2>
+          </div>
+          <Link
+            href="/categories"
+            className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+          >
+            Бүх ангилал
+          </Link>
+        </div>
+        <CategoryGrid categories={categories} />
       </section>
 
       {/* ============ FEATURED (DB) ============ */}

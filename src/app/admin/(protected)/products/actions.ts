@@ -41,6 +41,7 @@ export type ProductFormPayload = {
   is_new: boolean;
   is_bio: boolean;
   heart_program: boolean;
+  keep_page: boolean;
   tags: string[];
   meta_description?: string;
 };
@@ -119,6 +120,7 @@ function payloadToRow(payload: ProductFormPayload) {
     is_new: payload.is_new,
     is_bio: payload.is_bio,
     heart_program: payload.heart_program,
+    keep_page: payload.keep_page,
     tags: payload.tags,
     meta_description: payload.meta_description?.trim() || null,
   };

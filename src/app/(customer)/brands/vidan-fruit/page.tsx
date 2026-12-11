@@ -18,9 +18,21 @@ import { getPublicCommerceSettings, getFruitBanners } from "@/lib/queries/public
 // Үлдэгдэл, үнэ хурдан шинэчлэгдэнэ
 export const revalidate = 60;
 
+const FRUIT_DESCRIPTION =
+  "Бельги, Польшийн шинэхэн алим — 1кг савлагаа болон бүтэн хайрцгаар гэрт тань хүргэнэ.";
+
 export const metadata: Metadata = {
   title: `${FRUIT_BRAND.name} — шинэхэн алим`,
-  description: "Бельги, Польшийн шинэхэн алим — 1кг савлагаа болон бүтэн хайрцгаар гэрт тань хүргэнэ.",
+  description: FRUIT_DESCRIPTION,
+  // canonical ЗААВАЛ: үүнгүй бол root layout-ийн `alternates: { canonical: "/" }`
+  // өвлөгдөж, энэ хуудас Google-д өөрийгөө "нүүр хуудас" гэж зарладаг байв —
+  // индексжүүлсэн бүх хуудсаас ганцаараа ийм согогтой байсан (2026-12-11 аудит).
+  alternates: { canonical: "/brands/vidan-fruit" },
+  openGraph: {
+    title: `${FRUIT_BRAND.name} — шинэхэн алим | VIDAN`,
+    description: FRUIT_DESCRIPTION,
+    url: "/brands/vidan-fruit",
+  },
 };
 
 export default async function FruitPage() {

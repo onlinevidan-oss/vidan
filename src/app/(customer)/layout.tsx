@@ -1,6 +1,7 @@
 import { Header } from "@/components/customer/Header";
 import { Footer } from "@/components/customer/Footer";
 import { getPublicCommerceSettings } from "@/lib/queries/public-settings";
+import { getCategories } from "@/lib/queries/products";
 import { formatMnt } from "@/lib/utils";
 import { SeasonalAnnounce } from "@/components/customer/seasonal/SeasonalAnnounce";
 import { FirstSnow } from "@/components/customer/seasonal/FirstSnow";
@@ -10,7 +11,10 @@ export default async function CustomerLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const commerce = await getPublicCommerceSettings();
+  const [commerce, categories] = await Promise.all([
+    getPublicCommerceSettings(),
+    getCategories(),
+  ]);
   return (
     <>
       <div className="bg-brand-700 px-5 py-2 text-center text-[13px] text-white">
@@ -23,7 +27,7 @@ export default async function CustomerLayout({
       <main className="mx-auto w-full max-w-[1240px] px-5 flex-1">
         {children}
       </main>
-      <Footer />
+      <Footer categories={categories} />
       {/* Баярын үеэр орох үед 10с цас — огноогоор (lib/season.ts) */}
       <FirstSnow />
     </>

@@ -8,13 +8,22 @@ const FB_PAGE = "https://www.facebook.com/vidanofficial";
 /** Ажлын байрны зар — Zangia дээрх компанийн хуудас */
 const JOBS_PAGE = "https://www.zangia.mn/company/durvunulzii";
 
-export function Footer() {
+/**
+ * Ангиллын баганыг props-оор авна (өөрөө татахгүй) — Footer синхрон хэвээр
+ * үлдэж, layout нь аль хэдийн async тул нэмэлт зардал гарахгүй.
+ * 2026-12-11 SEO аудит: сайт даяар ангилал руу холбоос байгаагүй.
+ */
+export function Footer({
+  categories = [],
+}: {
+  categories?: { slug: string; name_mn: string }[];
+}) {
   return (
     <footer className="relative mt-16 bg-ink-900 px-5 py-14 text-white">
       <FooterSnow />
       <FooterSnowcap />
       <div className="relative mx-auto max-w-[1240px]">
-        <div className="mb-10 grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="mb-10 grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1fr_1fr]">
           <div>
             <div className="inline-block rounded-lg bg-white px-2.5 py-1.5">
               <Image
@@ -58,6 +67,15 @@ export function Footer() {
               { label: "Ажлын байр", href: JOBS_PAGE, external: true },
             ]}
           />
+          {categories.length > 0 && (
+            <FooterCol
+              title="Ангилал"
+              items={categories.map((c) => ({
+                label: c.name_mn,
+                href: `/categories/${c.slug}`,
+              }))}
+            />
+          )}
           <FooterCol
             title="Тусламж"
             items={[

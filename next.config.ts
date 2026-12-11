@@ -23,6 +23,54 @@ const nextConfig: NextConfig = {
         destination: "https://www.facebook.com/share/p/1CZk2V7kZj/",
         permanent: false,
       },
+      // 2026-12-11: SEO аудит — Search Console-д 404 болж байсан 6 хуучин
+      // холбоос. Гурав нь санд нэр таарсан бараа, гурав нь яг таарах бараа
+      // алга тул ангиллын хуудас руу (хэрэглэгч ойролцоо барааг тэндээс олно).
+      {
+        source: "/products/khuren-manjin-salat-550g",
+        destination: "/products/huren-manjin-salat-520g",
+        permanent: true,
+      },
+      {
+        source: "/products/guzeelzgenii-chanamal-450",
+        destination: "/products/guzeelzgenii-chanamal-350g",
+        permanent: true,
+      },
+      {
+        source: "/products/alim-luuvangiin-nukhash-200",
+        destination: "/products/alim-luuvan-organik-200g",
+        permanent: true,
+      },
+      {
+        source: "/products/loolii-salat-500",
+        destination: "/categories/darshil",
+        permanent: true,
+      },
+      {
+        source: "/products/alim-chavganii-nukhash-200",
+        destination: "/categories/nuhash",
+        permanent: true,
+      },
+      {
+        source: "/products/chavganii-compot-1l",
+        destination: "/categories/compote",
+        permanent: true,
+      },
+      // (next.config нь src-ээс импорт хийдэггүй тул тугийг шууд уншина —
+      //  src/lib/fruit-preview.ts-ийн FRUIT_PREVIEW-тэй ижил нөхцөл.)
+      // 2026-12-11: жимсний ангилал санд идэвхгүй тул /categories/shinekhen-jims
+      // 404 буцаадаг. Жимсийг Google-д НЭГ хүчтэй хуудсаар үзүүлнэ гэж эзэн
+      // шийдсэн (хоёр хуудас ижил 7 барааг харуулбал давхардал үүснэ) тул
+      // эрхийг нь /brands/vidan-fruit дээр нэгтгэнэ.
+      ...(process.env.NEXT_PUBLIC_FRUIT_PREVIEW !== "0"
+        ? [
+            {
+              source: "/categories/shinekhen-jims",
+              destination: "/brands/vidan-fruit",
+              permanent: true,
+            },
+          ]
+        : []),
     ];
   },
   images: {

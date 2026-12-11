@@ -24,6 +24,10 @@ export function useCartPriceSync() {
       .from("products")
       .select("id, price, name_mn")
       .in("id", ids.split(","))
+      // RLS нь 0060-аас хойш keep_page бараа ч уншуулдаг болсон. Сагсанд
+      // үлдсэн "дууссан" барааг үнээр шинэчлэх нь утгагүй (place_order
+      // түүнийг татгалздаг) тул энд тусад нь шүүнэ — зан өөрчлөгдөхгүй.
+      .eq("is_active", true)
       .then(({ data, error }) => {
         if (cancelled) return;
         // Сүлжээний алдаа гарвал захиалгыг хаахгүй — place_order сангийн үнээр бодно

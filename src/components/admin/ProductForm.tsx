@@ -81,6 +81,7 @@ export function ProductForm({
     heart_program: initialValues?.heart_program ?? false,
     is_new: initialValues?.is_new ?? false,
     is_bio: initialValues?.is_bio ?? false,
+    keep_page: initialValues?.keep_page ?? false,
     tags: initialValues?.tags ?? [],
     meta_description: initialValues?.meta_description ?? "",
   });
@@ -476,6 +477,8 @@ export function ProductForm({
             checked={v.is_bio} onChange={(b) => update("is_bio", b)} />
           <Toggle label="❤️ Хүрэн зүрх хөтөлбөр" desc="Ширхэг тутмаас 30₮ хандив — бүтээгдэхүүний хуудсанд мэдэгдэл гарна"
             checked={v.heart_program} onChange={(b) => update("heart_program", b)} />
+          <Toggle label="📄 Хуудсыг үлдээх" desc="Идэвхгүй болсон ч хуудас нь 'Дууссан' гэж нээгдэнэ — хайлтаас ирсэн холбоос 404 болохгүй. Жагсаалт, нүүрэнд гарахгүй."
+            checked={v.keep_page} onChange={(b) => update("keep_page", b)} />
         </Section>
 
         <Section title="Брэнд *">

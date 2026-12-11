@@ -1,9 +1,17 @@
 import type { MetadataRoute } from "next";
+import { FRUIT_PREVIEW } from "@/lib/fruit-preview";
 
 const BASE = "https://www.vidan.mn";
 
-/** Идэвхтэй бүтээгдэхүүний slug-уудыг Supabase REST-ээс (anon) авна */
-async function getProductSlugs(): Promise<{ slug: string; updated_at: string }[]> {
+/**
+ * Бүтээгдэхүүний slug-ууд (anon REST). Идэвхтэй бараанаас гадна
+ * `keep_page=true` "дууссан" барааг ч оруулна — Google 404 байсан хаягийг
+ * 200 болсныг түргэн анзаарч, "Not found" тайлангаас гаргана. Эдгээр нь
+ * дотоод холбоосгүй тул sitemap бол цорын ганц зам (priority багатай).
+ */
+async function getProductSlugs(): Promise<
+  { slug: string; updated_at: string; is_active: boolean }[]
+> {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -11,7 +19,7 @@ async function getProductSlugs(): Promise<{ slug: string; updated_at: string }[]
       console.error("Sitemap: Supabase environment variables are missing");
       return [];
     }
-    const url = `${baseUrl}/rest/v1/products?select=slug,updated_at&is_active=eq.true`;
+    const url = `${baseUrl}/rest/v1/products?select=slug,updated_at,is_active&or=(is_active.eq.true,keep_page.eq.true)`;
     const res = await fetch(url, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
       next: { revalidate: 3600 },
@@ -20,7 +28,11 @@ async function getProductSlugs(): Promise<{ slug: string; updated_at: string }[]
       console.error(`Sitemap: product query failed with ${res.status}`);
       return [];
     }
-    return (await res.json()) as { slug: string; updated_at: string }[];
+    return (await res.json()) as {
+      slug: string;
+      updated_at: string;
+      is_active: boolean;
+    }[];
   } catch (error) {
     console.error("Sitemap: failed to load product slugs", error);
     return [];
@@ -54,6 +66,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: BASE, changeFrequency: "daily", priority: 1 },
     { url: `${BASE}/products`, changeFrequency: "daily", priority: 0.9 },
+    // 2026-12-11: ангиллын индекс — өмнө нь 404 байсан (SEO аудит)
+    { url: `${BASE}/categories`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/about`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE}/feedback`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${BASE}/delivery`, changeFrequency: "monthly", priority: 0.4 },
@@ -66,12 +80,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
     url: `${BASE}/products/${p.slug}`,
     lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
-    changeFrequency: "weekly",
-    priority: 0.7,
+    changeFrequency: p.is_active ? "weekly" : "monthly",
+    priority: p.is_active ? 0.7 : 0.3,
   }));
 
   const landingRoutes: MetadataRoute.Sitemap = [
     ...brands.map((slug) => ({ url: `${BASE}/brands/${slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
+    // Жимс: брэнд нь санд ЗОРИУД идэвхгүй (Header/BrandStrip аль хэдийн
+    // FRUIT_BRAND тогтмолоор харуулдаг тул идэвхжүүлбэл давхар гарна), харин
+    // хуудас нь амьд ажиллаж байгаа — тиймээс sitemap-д гараар оруулна.
+    ...(FRUIT_PREVIEW
+      ? [{ url: `${BASE}/brands/vidan-fruit`, changeFrequency: "weekly" as const, priority: 0.7 }]
+      : []),
     ...categories.map((slug) => ({ url: `${BASE}/categories/${slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
   ];
 

@@ -11,6 +11,8 @@ import { formatMnt } from "@/lib/utils";
 import { ViewItemEvent } from "@/components/analytics/EcommerceEvents";
 import type { Metadata } from "next";
 import { SITE_URL, safeJsonLd } from "@/lib/seo";
+import { getPublicCommerceSettings } from "@/lib/queries/public-settings";
+import { shippingForQty, shippingVat } from "@/lib/pricing";
 
 export const revalidate = 60;
 
@@ -57,8 +59,22 @@ export default async function ProductDetailPage({
   params,
 }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const [product, commerce] = await Promise.all([
+    getProductBySlug(slug),
+    getPublicCommerceSettings(),
+  ]);
   if (!product) notFound();
+
+  // JSON-LD-ийн хүргэлтийн үнэ. Тоог ХАТУУ бичихгүй — админаас засагддаг
+  // site_settings('commerce')-оос уншина, ингэснээр үнэ сольвол схем дагана.
+  // НӨАТ: бараан дээр нэмэхгүй, ХҮРГЭЛТ дээр 10% нэмнэ (pricing.ts-ийн дүрэм)
+  // → 8,000 + 800 = 8,800₮. Сагс, төлбөр, и-баримттай ижил тоо гарна.
+  const shippingBase = shippingForQty(1, commerce);
+  const shippingTotal = shippingBase + shippingVat(shippingBase);
+
+  // Энэ хуудас RLS-ээр уншигдсан тул `!is_active` гэдэг нь keep_page=true
+  // гэсэн үг (0060) — "Дууссан" гэж үзүүлээд хайлтын зэрэглэлээ хадгална.
+  const soldOut = !product.is_active;
 
   const related = product.category_id
     ? await getRelatedProducts(product.category_id, product.id, 4)
@@ -103,10 +119,32 @@ export default async function ProductDetailPage({
       priceCurrency: "MNT",
       price: Number(product.price),
       availability:
-        product.stock > 0
+        !soldOut && product.stock > 0
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: {
+          "@type": "MonetaryAmount",
+          value: shippingTotal,
+          currency: "MNT",
+        },
+        shippingDestination: {
+          "@type": "DefinedRegion",
+          addressCountry: "MN",
+          addressRegion: "Улаанбаатар",
+        },
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+          transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+        },
+      },
+      // hasMerchantReturnPolicy нэмэхгүй — эзний шийдвэр (2026-12-10):
+      // журмаар буцаалтын хүсэлт "хүлээн авсан өдөртөө" тул 1 хоног болж
+      // хайлтын үр дүнд сул харагдана. Google үүнийг "санамж" гэж үзнэ,
+      // алдаа биш — rich result хэвээр гарна.
     },
   };
   const breadcrumbItems = [
@@ -222,7 +260,11 @@ export default async function ProductDetailPage({
 
           {/* Stock */}
           <div className="mt-2 flex items-center gap-2 text-sm">
-            {product.stock > 20 ? (
+            {soldOut ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-xs font-bold text-brand-700">
+                ✕ Нийлүүлэлт дууссан
+              </span>
+            ) : product.stock > 20 ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e3f5ea] px-3 py-1 text-xs font-bold text-[#2da764]">
                 ✓ {product.stock} ширхэг бэлэн
               </span>
@@ -246,7 +288,7 @@ export default async function ProductDetailPage({
                 slug: product.slug,
                 name: product.name_mn,
                 price: product.price,
-                inStock: product.stock > 0,
+                inStock: !soldOut && product.stock > 0,
                 imageUrl: images[0]?.url ?? null,
               }}
             />
@@ -297,6 +339,35 @@ export default async function ProductDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Нийлүүлэлт дууссан — хэрэглэгч ба crawler хоёулаа гарах зам олох */}
+      {soldOut && (
+        <section className="mt-10 rounded-2xl border border-brand-200 bg-brand-50 p-6">
+          <h2 className="font-display text-lg font-extrabold text-ink-900">
+            Энэ бүтээгдэхүүн одоогоор нийлүүлэгдэхгүй байна
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-600">
+            Улирлын түүхий эд дууссан эсвэл үйлдвэрлэл түр зогссон байна.
+            Доорх ижил төстэй бүтээгдэхүүнээс сонгох боломжтой.
+          </p>
+          <p className="mt-4 flex flex-wrap gap-3">
+            {product.category?.slug && (
+              <Link
+                href={`/categories/${product.category.slug}`}
+                className="inline-flex rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+              >
+                {product.category.name_mn} ангилал
+              </Link>
+            )}
+            <Link
+              href="/products"
+              className="inline-flex rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink-700 ring-1 ring-ink-200 transition hover:ring-brand-600/40"
+            >
+              Бүх бүтээгдэхүүн
+            </Link>
+          </p>
+        </section>
+      )}
 
       {/* Description */}
       {product.description && (

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/customer/ProductCard";
 import { getCategories, getCategoriesWithProductCount, getCategoryBySlug, getProducts } from "@/lib/queries/products";
 import { categoryLook } from "@/lib/category-look";
+import { CategoryStrip } from "@/components/customer/CategoryCards";
 import { ViewItemListEvent } from "@/components/analytics/EcommerceEvents";
 
 export const revalidate = 300;
@@ -79,29 +80,7 @@ export default async function CategoryPage({ params }: SlugPageProps) {
       </header>
 
       {/* Бусад ангилал руу шилжих жижиг товчлуурууд */}
-      <nav aria-label="Ангиллууд" className="-mx-5 mt-5 overflow-x-auto px-5">
-        <div className="flex w-max gap-2 pb-1">
-          {allCategories.map((c) => {
-            const l = categoryLook(c.slug, c.emoji);
-            const active = c.slug === slug;
-            return (
-              <Link
-                key={c.id}
-                href={`/categories/${c.slug}`}
-                aria-current={active ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${
-                  active
-                    ? "bg-brand-600 text-white shadow-sm"
-                    : "bg-white text-ink-700 ring-1 ring-ink-200 hover:-translate-y-0.5 hover:ring-brand-600/40"
-                }`}
-              >
-                <span aria-hidden>{l.emoji}</span>
-                {c.name_mn}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <CategoryStrip categories={allCategories} activeSlug={slug} />
 
       <section className="mt-8">
         <div className="mb-5 flex items-end justify-between">

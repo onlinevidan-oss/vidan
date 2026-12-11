@@ -672,6 +672,7 @@ export type Database = {
           is_bio: boolean
           is_featured: boolean
           is_new: boolean
+          keep_page: boolean
           meta_description: string | null
           meta_title: string | null
           name_en: string | null
@@ -709,6 +710,7 @@ export type Database = {
           is_bio?: boolean
           is_featured?: boolean
           is_new?: boolean
+          keep_page?: boolean
           meta_description?: string | null
           meta_title?: string | null
           name_en?: string | null
@@ -745,6 +747,7 @@ export type Database = {
           is_bio?: boolean
           is_featured?: boolean
           is_new?: boolean
+          keep_page?: boolean
           meta_description?: string | null
           meta_title?: string | null
           name_en?: string | null
