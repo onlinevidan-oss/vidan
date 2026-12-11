@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -216,6 +216,9 @@ export async function updateCommerceSettings(
     entityType: "settings",
   });
 
+  // Сагс, жимсний хуудас, дээд тууз тохиргоог 5 мин кэшилдэг (public-settings)
+  // — хүргэлтийн үнэ солигдмогц бүх хуудсанд шууд харагдах ёстой
+  updateTag("site-setting:commerce");
   revalidatePath("/cart");
   revalidatePath("/checkout");
   revalidatePath("/");

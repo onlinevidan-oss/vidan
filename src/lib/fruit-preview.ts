@@ -92,9 +92,5 @@ export type FruitOption = {
 
 export type FruitProduct = Omit<FruitVarietyDef, "options"> & { options: FruitOption[] };
 
-/** Хүргэлтийн төлбөр (сайтынхтай ижил 7,000 + НӨАТ). Доод дүн нь
- * site_settings.commerce.fruit_min_order_amount-аас (0053). */
-export const FRUIT_DELIVERY_FEE = 7700;
-
 /** Нэвтэрсэн хэрэглэгчид мэдэгдэл нэг л удаа — энэ түлхүүрээр тэмдэглэнэ */
 export const FRUIT_TOAST_KEY = "vidan-fruit-toast-seen";

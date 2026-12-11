@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatMnt } from "@/lib/utils";
 import { FruitCard } from "@/components/customer/FruitCard";
-import { FRUIT_BRAND, FRUIT_DELIVERY_FEE, FRUIT_PREVIEW } from "@/lib/fruit-preview";
+import { FRUIT_BRAND, FRUIT_PREVIEW } from "@/lib/fruit-preview";
+import { shippingVat } from "@/lib/pricing";
 import { getFruitCatalog } from "@/lib/queries/fruit-public";
 import { FruitBannerSlides } from "@/components/customer/FruitBannerSlides";
 import { getPublicCommerceSettings, getFruitBanners } from "@/lib/queries/public-settings";
@@ -30,6 +31,8 @@ export default async function FruitPage() {
     getFruitBanners(),
   ]);
   const minOrder = settings.fruit_min_order_amount;
+  // Хүргэлтийн суурь төлбөр НӨАТ-тай — сайтын тохиргооноос (сагс, checkout-той ижил)
+  const deliveryFee = settings.shipping_base + shippingVat(settings.shipping_base);
 
   return (
     <div className="my-6">
@@ -59,7 +62,7 @@ export default async function FruitPage() {
           <b className="text-ink-900">{formatMnt(minOrder)}</b>-өөс дээш жимсний захиалгад хүргэлттэй
         </span>
         <span>
-          Хүргэлтийн төлбөр <b className="text-ink-900">{formatMnt(FRUIT_DELIVERY_FEE)}</b>
+          Хүргэлтийн төлбөр <b className="text-ink-900">{formatMnt(deliveryFee)}</b>
         </span>
       </div>
 
