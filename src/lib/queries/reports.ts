@@ -104,7 +104,9 @@ export async function getReports(period: ReportPeriod): Promise<ReportsData> {
         .select("name_mn, sku, stock, price, category:categories(name_mn)")
         .eq("is_active", true)
         // Жимсний савлагаа кг-ын нөөцөөс тооцогддог (0053) — давхар тоолохгүй
-        .is("stock_source_id", null),
+        .is("stock_source_id", null)
+        // Багцын үлдэгдэл бүрэлдэхүүнээсээ тооцогддог (0063) — давхар тоолохгүй
+        .eq("is_bundle", false),
       // Ажилтны захиалгыг хэрэглэгчийнхээс салгахад
       supabase.from("staff").select("id"),
       supabase

@@ -621,6 +621,46 @@ export type Database = {
           },
         ]
       }
+      product_bundle_items: {
+        Row: {
+          bundle_id: string
+          component_id: string
+          quantity: number
+          receipt_price: number
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          bundle_id: string
+          component_id: string
+          quantity: number
+          receipt_price: number
+          sort_order?: number
+        }
+        Update: {
+          bundle_id?: string
+          component_id?: string
+          quantity?: number
+          receipt_price?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_bundle_items_bundle_id_fkey"
+            columns: ["bundle_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_bundle_items_component_id_fkey"
+            columns: ["component_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_images: {
         Row: {
           alt: string | null
@@ -670,6 +710,7 @@ export type Database = {
           id: string
           is_active: boolean
           is_bio: boolean
+          is_bundle: boolean
           is_featured: boolean
           is_new: boolean
           keep_page: boolean
@@ -708,6 +749,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_bio?: boolean
+          is_bundle?: boolean
           is_featured?: boolean
           is_new?: boolean
           keep_page?: boolean
@@ -745,6 +787,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_bio?: boolean
+          is_bundle?: boolean
           is_featured?: boolean
           is_new?: boolean
           keep_page?: boolean

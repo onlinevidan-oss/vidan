@@ -25,7 +25,14 @@ function copy(s: Season) {
   return { eyebrow: "Шинэ оны мэнд", title: `${s.year} оны мэнд хүргэе! 🎉`, sub: "Шинэ он танд эрүүл энх, аз жаргал авчраасай" };
 }
 
-export function NewYearBanner({ season }: { season: Season }) {
+export function NewYearBanner({
+  season,
+  ctaHref = "/products",
+}: {
+  season: Season;
+  /** Баярын багц зарагдаж буй үед түүний хуудас (0063), эс бөгөөс бүх бараа */
+  ctaHref?: string;
+}) {
   const c = copy(season);
   return (
     <section
@@ -93,7 +100,7 @@ export function NewYearBanner({ season }: { season: Season }) {
         )}
 
         <Link
-          href="/products"
+          href={ctaHref}
           className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#f6c445] px-5 text-[14px] font-extrabold text-ink-900 shadow-sm transition hover:brightness-105 max-md:w-full"
         >
           🎁 Баярын захиалга өгөх

@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { soldQuantityByProduct, type ReportOrder } from "@/lib/report-aggregate";
 import { periodToUtcRange, type ReportPeriod } from "@/lib/report-period";
 import { stockLevel } from "@/lib/stock-level";
+import { expandSoldItems } from "@/lib/bundle";
+import { loadBundleParts } from "@/lib/queries/bundles";
 
 export type InventoryRow = {
   id: string;
@@ -57,7 +59,9 @@ export async function getInventory(period: ReportPeriod): Promise<InventoryData>
       )
       .eq("is_active", true)
       // Жимсний савлагаа кг-ын нөөцөөс тооцогддог (0053) — давхар тоолохгүй
-      .is("stock_source_id", null),
+      .is("stock_source_id", null)
+      // Багцын үлдэгдэл бүрэлдэхүүнээсээ тооцогддог (0063) — давхар тоолохгүй
+      .eq("is_bundle", false),
     supabase
       .from("orders")
       .select("items:order_items(product_id, quantity)")
@@ -69,7 +73,15 @@ export async function getInventory(period: ReportPeriod): Promise<InventoryData>
     supabase.from("stock_movements").select("id").limit(1),
   ]);
 
-  const soldMap = soldQuantityByProduct((orders ?? []) as unknown as ReportOrder[]);
+  // Багц зарагдвал бүрэлдэхүүн бараа нь зарагдсан гэж тоологдоно (0063)
+  const orderRows = (orders ?? []) as unknown as ReportOrder[];
+  const bundleParts = await loadBundleParts(
+    supabase,
+    orderRows.flatMap((o) => (o.items ?? []).map((i) => i.product_id ?? "")),
+  );
+  const soldMap = soldQuantityByProduct(
+    orderRows.map((o) => ({ ...o, items: expandSoldItems(o.items ?? [], bundleParts) })),
+  );
 
   type ProductRow = {
     id: string;

@@ -20,6 +20,9 @@ function humanError(message: string): string {
   if (message.includes("PRODUCT_NOT_FOUND")) return "Бүтээгдэхүүн олдсонгүй";
   if (message.includes("INVALID_QUANTITY")) return "Тоо ширхэг буруу";
   if (message.includes("INVALID_KIND")) return "Хөдөлгөөний төрөл буруу";
+  if (message.includes("BUNDLE_PRODUCT")) {
+    return "Багцын үлдэгдэл бүрэлдэхүүн бараанаасаа тооцогддог — бараа тус бүрээр нь бүртгэнэ үү";
+  }
   if (message.includes("INSUFFICIENT_STOCK")) {
     return "Үлдэгдэл хүрэлцэхгүй — агуулахын тоо сөрөг болно";
   }

@@ -14,6 +14,7 @@ import { ViewItemListEvent } from "@/components/analytics/EcommerceEvents";
 import { FRUIT_BRAND, FRUIT_PREVIEW, FRUIT_VARIETIES } from "@/lib/fruit-preview";
 import { activeSeason } from "@/lib/season";
 import { NewYearBanner } from "@/components/customer/seasonal/NewYearBanner";
+import { getActiveBundleHref } from "@/lib/queries/bundles";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -22,18 +23,22 @@ export const revalidate = 60; // ISR: 1 минут
 export default async function HomePage() {
   // "Ангиллаар сонгох" хэсгийг эзний хүсэлтээр хассан (2026-12-14) — ангилал
   // руу холбоос Header-ийн "Ангиллууд" чип, Footer-т хэвээр.
-  const [brands, featured, newArrivals, slides] = await Promise.all([
+  // Баярын чимэглэл огноогоор (УБ) өөрөө асч унтарна — lib/season.ts
+  const season = activeSeason();
+  const [brands, featured, newArrivals, slides, bundleHref] = await Promise.all([
     getBrandsWithProductCount(),
     getFeaturedProducts(4),
     getNewArrivals(4),
     getPublicHeroSlides(),
+    // Шинэ жилийн багц (0063) зарагдаж буй үед баннерын товч түүн рүү
+    season?.id === "new-year" ? getActiveBundleHref("shine-jiliin-bagts") : null,
   ]);
-  // Баярын чимэглэл огноогоор (УБ) өөрөө асч унтарна — lib/season.ts
-  const season = activeSeason();
 
   return (
     <>
-      {season?.id === "new-year" && <NewYearBanner season={season} />}
+      {season?.id === "new-year" && (
+        <NewYearBanner season={season} ctaHref={bundleHref ?? undefined} />
+      )}
       <ViewItemListEvent listId="featured" listName="Онцлох бүтээгдэхүүн" items={featured.map((product) => ({ item_id: product.id, item_name: product.name_mn, item_category: product.category?.name_mn ?? undefined, price: Number(product.price), quantity: 1 }))} />
       <ViewItemListEvent listId="new_arrivals" listName="Шинээр нэмэгдсэн" items={newArrivals.map((product) => ({ item_id: product.id, item_name: product.name_mn, item_category: product.category?.name_mn ?? undefined, price: Number(product.price), quantity: 1 }))} />
       {/* ============ HERO CAROUSEL ============ */}

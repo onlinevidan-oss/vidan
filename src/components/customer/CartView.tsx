@@ -18,12 +18,14 @@ import {
 import { ecommerceItems, trackEvent } from "@/lib/analytics";
 import { useCartPriceSync } from "./useCartPriceSync";
 import { FreeShippingBar } from "./FreeShippingBar";
+import { bundleFreeShippingHint } from "@/lib/bundle";
 
 export function CartView({
   settings = COMMERCE_DEFAULTS,
   isStaff = false,
   fruitIds = [],
   boxIds = [],
+  bundleIds = [],
 }: {
   settings?: CommerceSettings;
   /** Ажилтан доод дүнгийн хязгаарлалтад үл хамаарна */
@@ -32,6 +34,8 @@ export function CartView({
   fruitIds?: string[];
   /** Бүтэн хайрцгийн id — хүргэлтийн тооцоонд (0054) */
   boxIds?: string[];
+  /** Идэвхтэй багцын id — "дахин 1 багц нэмбэл хүргэлт үнэгүй" (0063) */
+  bundleIds?: string[];
 }) {
   const items = useCart((s) => s.items);
   const subtotal = useCart((s) => s.totalAmount());
@@ -228,6 +232,29 @@ export function CartView({
             />
             {/* Сагсанд хөнгөлөлт байхгүй — барааны дүнгээр (calculateOrderTotals-тай ижил) */}
             <FreeShippingBar progress={freeShippingProgress(subtotal, settings)} />
+            {(() => {
+              const hint = bundleFreeShippingHint(
+                items,
+                new Set(bundleIds),
+                freeShippingProgress(subtotal, settings),
+              );
+              if (!hint) return null;
+              return (
+                <div className="-mt-1 mb-3 flex items-center justify-between gap-3 rounded-xl border border-success/30 bg-success-bg px-3 py-2.5">
+                  <div className="text-[13px] leading-snug text-ink-800">
+                    🎁 Дахин <strong>1 багц</strong> нэмбэл{" "}
+                    <strong className="text-success">хүргэлт үнэгүй</strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(hint.productId, hint.quantity + 1)}
+                    className="shrink-0 rounded-lg bg-success px-3 py-1.5 text-[12px] font-bold text-white transition hover:brightness-110"
+                  >
+                    +1 багц
+                  </button>
+                </div>
+              );
+            })()}
             <div className="my-3 h-px bg-ink-100" />
             <Row label="НӨАТ-гүй дүн" value={formatMntCents(net)} />
             <Row label="НӨАТ" value={formatMntCents(vat)} />

@@ -18,6 +18,8 @@ import { buildEbarimtLines, splitVoucher, type QpayInvoiceLine } from "./ebarimt
 import { normalizePhone, sendSms } from "@/lib/sms/client";
 import { shippingVat } from "@/lib/pricing";
 import { parseReceiptAmounts } from "@/lib/ebarimt/check";
+import { expandBundleItems } from "@/lib/bundle";
+import { loadBundleParts } from "@/lib/queries/bundles";
 
 /** Ангиллын код олдохгүй үед ашиглах нөөц код */
 const DEFAULT_CLASSIFICATION =
@@ -57,11 +59,21 @@ export async function buildOrderEbarimtLines(
     .maybeSingle();
   if (!order) return null;
 
-  const { data: items } = await admin
+  const { data: rawItems } = await admin
     .from("order_items")
     .select("product_name, quantity, unit_price, product_id")
     .eq("order_id", orderId);
-  if (!items?.length) return null;
+  if (!rawItems?.length) return null;
+
+  // Багцыг (0063) бүрэлдэхүүн бараа бүрийн мөр болгоно — эзэн: "багц
+  // гээд өөр и-баримт гаргахгүй". Мөрүүдийн нийлбэр багцын дүнтэй тэнцүү.
+  const items = expandBundleItems(
+    rawItems,
+    await loadBundleParts(
+      admin,
+      rawItems.map((i) => i.product_id).filter(Boolean) as string[],
+    ),
+  );
 
   // Бараануудын ангиллын код, баркодыг нэг дуудлагаар авна
   const ids = [...new Set(items.map((i) => i.product_id).filter(Boolean))] as string[];

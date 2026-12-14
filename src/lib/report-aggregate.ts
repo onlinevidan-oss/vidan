@@ -283,7 +283,7 @@ export function summarizeInventory(rows: StockRow[]): InventorySummary {
  * Түлхүүр нь product_id — устгагдсан бараа (product_id null) орохгүй.
  */
 export function soldQuantityByProduct(
-  orders: ReportOrder[],
+  orders: { items?: { product_id: string | null; quantity: number | null }[] | null }[],
 ): Map<string, number> {
   const map = new Map<string, number>();
   for (const o of orders) {

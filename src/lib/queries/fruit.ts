@@ -13,6 +13,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mapOrder, ORDER_SELECT, type AdminOrder } from "@/lib/queries/orders";
 import type { FruitSaleOrder } from "@/lib/fruit-report";
+import { expandBundleItems, type BundlePartsMap } from "@/lib/bundle";
+import { loadBundleParts } from "@/lib/queries/bundles";
 
 export const FRUIT_BRAND_SLUG = "vidan-fruit";
 
@@ -70,9 +72,30 @@ export async function getFruitProductIds(admin: Admin = createAdminClient()): Pr
   return (data ?? []).map((p) => p.id);
 }
 
+/**
+ * Жимс агуулсан багцууд (0063) — жишээ нь Шинэ жилийн багцад 3кг Польш
+ * алим ордог. Эзэн (12-14): багцын захиалга жимсний талд бас харагдана.
+ * Зөвхөн ЗАХИАЛГА шүүх, тайланд; барааг засах эрхэд (isFruitProduct) орохгүй.
+ */
+async function fruitBundleParts(admin: Admin, fruitIds: string[]): Promise<BundlePartsMap> {
+  if (fruitIds.length === 0) return new Map();
+  const { data } = await admin
+    .from("product_bundle_items")
+    .select("bundle_id")
+    .in("component_id", fruitIds);
+  return loadBundleParts(admin, [...new Set((data ?? []).map((r) => r.bundle_id))]);
+}
+
+/** Захиалгыг "жимс орсон" болгох барааны id — жимс + жимстэй багц */
+export async function getFruitOrderProductIds(admin: Admin = createAdminClient()): Promise<string[]> {
+  const fruitIds = await getFruitProductIds(admin);
+  const bundles = await fruitBundleParts(admin, fruitIds);
+  return [...fruitIds, ...bundles.keys()];
+}
+
 /** Жимс орсон захиалгын id */
 async function fruitOrderIds(admin: Admin): Promise<string[]> {
-  const productIds = await getFruitProductIds(admin);
+  const productIds = await getFruitOrderProductIds(admin);
   if (productIds.length === 0) return [];
   const { data } = await admin.from("order_items").select("order_id").in("product_id", productIds);
   return [...new Set((data ?? []).map((r) => r.order_id))];
@@ -98,7 +121,7 @@ export async function getFruitOrders(opts?: {
 /** Нэг захиалга — ЗӨВХӨН жимс орсон бол, эс бөгөөс null */
 export async function getFruitOrder(orderId: string) {
   const admin = createAdminClient();
-  const productIds = await getFruitProductIds(admin);
+  const productIds = await getFruitOrderProductIds(admin);
   if (productIds.length === 0) return null;
   const { data: hit } = await admin
     .from("order_items")
@@ -138,8 +161,18 @@ export async function getFruitSales(range: { since: Date; until: Date }): Promis
     .neq("status", "cancelled")
     .gte("created_at", range.since.toISOString())
     .lt("created_at", range.until.toISOString());
+  // Багцын мөрийг бүрэлдэхүүн болгоно — алим нь жимсний борлуулалтад
+  // (и-баримттай ижил үнээр) тоологдоно, бусад бүрэлдэхүүн шүүлтээр хасагдана.
+  const bundles = await fruitBundleParts(admin, productIds);
+  const orders = ((data ?? []) as unknown as FruitSaleOrder[]).map((o) => ({
+    ...o,
+    items: expandBundleItems(o.items ?? [], bundles).map((it) => ({
+      ...it,
+      product_sku: it.product_sku ?? null,
+    })),
+  }));
   return {
-    orders: (data ?? []) as unknown as FruitSaleOrder[],
+    orders,
     fruitProductIds: new Set(productIds),
   };
 }
@@ -157,13 +190,15 @@ export type FruitCustomer = {
 /** Жимс худалдан авсан хэрэглэгчид — зөвхөн жимсний дүнгээр */
 export async function getFruitCustomers(): Promise<FruitCustomer[]> {
   const admin = createAdminClient();
-  const productIds = new Set(await getFruitProductIds(admin));
+  const fruitIds = await getFruitProductIds(admin);
+  const productIds = new Set(fruitIds);
   const ids = await fruitOrderIds(admin);
   if (ids.length === 0) return [];
+  const bundles = await fruitBundleParts(admin, fruitIds);
   const { data } = await admin
     .from("orders")
     .select(
-      "id, user_id, created_at, contact_phone, user:profiles(full_name, phone), items:order_items(product_id, quantity, unit_price)",
+      "id, user_id, created_at, contact_phone, user:profiles(full_name, phone), items:order_items(product_id, product_name, quantity, unit_price)",
     )
     .in("id", ids)
     .eq("payment_status", "paid")
@@ -183,7 +218,8 @@ export async function getFruitCustomers(): Promise<FruitCustomer[]> {
       last_order_at: o.created_at,
     };
     row.orders += 1;
-    for (const it of o.items ?? []) {
+    // Багцын алим (0063) жимсний дүнд тоологдоно
+    for (const it of expandBundleItems(o.items ?? [], bundles)) {
       if (!it.product_id || !productIds.has(it.product_id)) continue;
       row.quantity += it.quantity;
       row.revenue += Number(it.unit_price) * it.quantity;
@@ -203,7 +239,7 @@ export async function isFruitProduct(productId: string): Promise<boolean> {
 /** Захиалга жимс агуулсан эсэх — үйлдэл бүрийн өмнө */
 export async function isFruitOrder(orderId: string): Promise<boolean> {
   const admin = createAdminClient();
-  const productIds = await getFruitProductIds(admin);
+  const productIds = await getFruitOrderProductIds(admin);
   if (productIds.length === 0) return false;
   const { data } = await admin
     .from("order_items")

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { FruitTopBar } from "@/components/admin/FruitTopBar";
 import { CourierEnterButton } from "@/components/admin/CourierEnterButton";
 import { FruitOrderStatus } from "@/components/admin/FruitOrderStatus";
-import { getFruitOrder, getFruitProductIds } from "@/lib/queries/fruit";
+import { getFruitOrder, getFruitOrderProductIds } from "@/lib/queries/fruit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatMnt, formatMntCents, formatPhone } from "@/lib/utils";
 import { formatUbDateTime } from "@/lib/datetime";
@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function FruitOrderDetail({ params }: PageProps<"/admin/fruit/orders/[orderId]">) {
   const { orderId } = await params;
-  const [order, fruitIds] = await Promise.all([getFruitOrder(orderId), getFruitProductIds()]);
+  // Жимс + жимстэй багц (0063) — аль аль нь 🍎 тэмдэгтэй
+  const [order, fruitIds] = await Promise.all([getFruitOrder(orderId), getFruitOrderProductIds()]);
   if (!order) notFound();
   const fruit = new Set(fruitIds);
 

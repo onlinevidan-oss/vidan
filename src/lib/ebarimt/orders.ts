@@ -18,6 +18,8 @@ import {
 import { createReceipt, isEbarimtConfigured } from "./posapi";
 import type { PaymentCode, ReceiptType } from "./types";
 import { shippingVat } from "@/lib/pricing";
+import { expandBundleItems } from "@/lib/bundle";
+import { loadBundleParts } from "@/lib/queries/bundles";
 
 /** Барааны ангиллын код олдохгүй үед сүүлчийн fallback */
 const DEFAULT_CLASSIFICATION =
@@ -59,12 +61,21 @@ export async function createOrderEbarimt(orderId: string): Promise<void> {
     if (order.payment_status !== "paid") return;
     if (order.ebarimt_id) return; // аль хэдийн үүссэн (idempotent)
 
-    const { data: items } = await admin
+    const { data: rawItems } = await admin
       .from("order_items")
       .select("product_name, quantity, unit_price, product_id")
       .eq("order_id", orderId);
 
-    if (!items?.length) return;
+    if (!rawItems?.length) return;
+
+    // Багцыг (0063) бүрэлдэхүүн бараа бүрийн мөр болгоно
+    const items = expandBundleItems(
+      rawItems,
+      await loadBundleParts(
+        admin,
+        rawItems.map((i) => i.product_id).filter(Boolean) as string[],
+      ),
+    );
 
     // Барааны ангиллын кодыг products-оос авах
     const productIds = [...new Set(items.map((i) => i.product_id).filter(Boolean))] as string[];
