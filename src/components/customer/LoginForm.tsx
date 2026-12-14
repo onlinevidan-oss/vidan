@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { otpSendErrorView } from "@/lib/otp-error";
 
 type Step = "phone" | "otp" | "success";
 
@@ -40,7 +41,15 @@ export function LoginForm({ next = "/" }: { next?: string }) {
     const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone });
     setLoading(false);
     if (error) {
-      setError(error.message);
+      const view = otpSendErrorView(error);
+      if (view.kind === "already_sent") {
+        // Энэ дугаар руу код саяхан явсан — код оруулах алхам руу шилжинэ
+        setStep("otp");
+        setCountdown(view.waitSeconds);
+        setOtp("");
+        return;
+      }
+      setError(view.message);
       return;
     }
     setStep("otp");
@@ -83,7 +92,12 @@ export function LoginForm({ next = "/" }: { next?: string }) {
     const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone });
     setLoading(false);
     if (error) {
-      setError(error.message);
+      const view = otpSendErrorView(error);
+      if (view.kind === "already_sent") {
+        setCountdown(view.waitSeconds);
+        return;
+      }
+      setError(view.message);
       return;
     }
     setCountdown(60);
