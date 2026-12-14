@@ -43,7 +43,6 @@ export function HeaderAccount() {
           isStaff: Boolean(staff),
           loyalty: loyaltyMenu({
             userId: user.id,
-            isStaff: Boolean(staff),
             loyalty: loyaltyRow?.value,
             fifth: fifthOrderView(
               p
