@@ -162,8 +162,10 @@ export function applyLoyaltyEdit(
 /**
  * Толгойн хэрэглэгчийн цэс — "Найзаа урих", "5 дахь захиалгад бэлэг" мөр.
  * "Миний мэдээлэл" дээрх карт руу (anchor) шууд гүйлгэнэ. Карт харагдах
- * үед л гарна: ажилтанд хоёулаа гарахгүй (DB ч тэднийг хасдаг), урих нь
- * хөтөлбөр асаалттай, хугацаандаа байхад; 5 дахь нь картын төлөвөөр.
+ * үед л гарна (DB-ийн my_referral / my_fifth_order_progress-той ижил):
+ * урих нь хөтөлбөр асаалттай, хугацаандаа, хасагдаагүй (эзэн — 0061,
+ * referral.excluded_user_ids) хүнд, ажилтанд ч; 5 дахь нь картын төлөвөөр,
+ * ажилтанд гарахгүй.
  */
 export const LOYALTY_ANCHORS = { referral: "urih", fifthOrder: "beleg" } as const;
 
@@ -175,16 +177,24 @@ export function loyaltyProgramOpen(p: LoyaltyProgram, now: Date): boolean {
   return p.enabled && t >= Date.parse(p.starts_at) && t < Date.parse(p.ends_at);
 }
 
+/** Урих хөтөлбөрөөс хасагдсан хэрэглэгчид (эзэн) — referral.excluded_user_ids (0061) */
+export function referralExcludedIds(loyalty: unknown): string[] {
+  const ids = asObject(asObject(loyalty).referral).excluded_user_ids;
+  return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string") : [];
+}
+
 export function loyaltyMenu(input: {
+  userId: string;
   isStaff: boolean;
   /** site_settings('loyalty').value */
   loyalty: unknown;
   fifth: FifthOrderView;
   now: Date;
 }): LoyaltyMenu {
-  if (input.isStaff) return { referral: false, fifthOrder: false };
   return {
-    referral: loyaltyProgramOpen(normalizeLoyalty(input.loyalty).referral, input.now),
-    fifthOrder: input.fifth.state !== "hidden",
+    referral:
+      loyaltyProgramOpen(normalizeLoyalty(input.loyalty).referral, input.now) &&
+      !referralExcludedIds(input.loyalty).includes(input.userId),
+    fifthOrder: !input.isStaff && input.fifth.state !== "hidden",
   };
 }
