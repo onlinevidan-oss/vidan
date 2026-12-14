@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LoginForm } from "@/components/customer/LoginForm";
+import { loginDestination } from "@/lib/login-destination";
 import { getPublicHeroSlides } from "@/lib/queries/public-settings";
 import Image from "next/image";
 
@@ -10,7 +11,7 @@ export default async function LoginPage({
   searchParams,
 }: PageProps<"/login">) {
   const params = await searchParams;
-  const next = typeof params.next === "string" ? params.next : "/";
+  const next = loginDestination(params.next);
 
   const supabase = await createClient();
   const {

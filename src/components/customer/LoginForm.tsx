@@ -1,14 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { otpSendErrorView } from "@/lib/otp-error";
 
 type Step = "phone" | "otp" | "success";
 
 export function LoginForm({ next = "/" }: { next?: string }) {
-  const router = useRouter();
   const supabase = createClient();
 
   const [step, setStep] = useState<Step>("phone");
@@ -77,10 +75,12 @@ export function LoginForm({ next = "/" }: { next?: string }) {
       return;
     }
     setStep("success");
-    // "Амжилттай" дэлгэцийг богино харуулаад шилжинэ (өмнө 1.2с — удаан санагддаг байсан)
+    // "Амжилттай" дэлгэцийг богино харуулаад шилжинэ (өмнө 1.2с — удаан санагддаг байсан).
+    // Хуудсыг БҮТНЭЭР ачаална: толгойн "Нэвтрэх" товч (HeaderAccount) layout-д
+    // байдаг тул router.push-оор шинэчлэгддэггүй байв — хүмүүс нэвтэрсэн ч
+    // "Нэвтрэх" харагдаад дахин дахин нэвтэрдэг байсан (2026-12-14).
     setTimeout(() => {
-      router.push(next);
-      router.refresh();
+      window.location.replace(next);
     }, 300);
   }
 
