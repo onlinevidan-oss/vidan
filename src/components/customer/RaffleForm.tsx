@@ -176,12 +176,15 @@ export function RaffleForm({ defaultPhone = "" }: { defaultPhone?: string }) {
         />
         <div className="mt-1 flex justify-between gap-3 text-[11px] text-ink-500">
           <span>
-            Баримт дээрх «ДДТД» гэсэн тоо. Автоматаар бүртгэгдсэн баримтад байдаггүй — тэр үед
-            хоосон орхиорой.
+            Баримт дээр «ДДТД» гэсэн {DDTD_LENGTH} оронтой тоо байвал бичнэ үү. Байхгүй бол хоосон
+            орхиорой.
           </span>
-          <span className={`shrink-0 ${ddtdDigits === DDTD_LENGTH ? "font-bold text-success" : ""}`}>
-            {ddtdDigits}/{DDTD_LENGTH}
-          </span>
+          {/* Тоолуур — бичиж эхэлсэн үед л (эзний хүсэлт) */}
+          {ddtdDigits > 0 && (
+            <span className={`shrink-0 ${ddtdDigits === DDTD_LENGTH ? "font-bold text-success" : ""}`}>
+              {ddtdDigits}/{DDTD_LENGTH}
+            </span>
+          )}
         </div>
       </div>
 
@@ -198,7 +201,7 @@ export function RaffleForm({ defaultPhone = "" }: { defaultPhone?: string }) {
             <>
               <span className="text-3xl">📷</span>
               <span className="text-sm font-bold text-ink-800">Зураг авах / сонгох</span>
-              <span className="text-[11px] text-ink-500">Баримт бүтэн, ДДТД нь уншигдахуйц харагдах</span>
+              <span className="text-[11px] text-ink-500">Баримт бүтэн, тод харагдах</span>
             </>
           )}
         </label>
