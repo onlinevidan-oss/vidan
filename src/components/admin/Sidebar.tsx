@@ -19,6 +19,7 @@ const MAIN_NAV = [
 const OTHER_NAV = [
   { href: "/admin/categories", label: "Ангилал",         icon: "🏷️" },
   { href: "/admin/promotions", label: "Урамшуулал",      icon: "🎁" },
+  { href: "/admin/raffle",     label: "Сугалаа",         icon: "🎟" },
   { href: "/admin/feedback",   label: "Санал хүсэлт",    icon: "💬" },
   { href: "/admin/reports",    label: "Тайлан",          icon: "📈" },
   { href: "/admin/ebarimt",    label: "И-баримт",        icon: "🧾" },

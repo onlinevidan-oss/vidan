@@ -15,6 +15,7 @@ import { FRUIT_BRAND, FRUIT_PREVIEW, FRUIT_VARIETIES } from "@/lib/fruit-preview
 import { activeSeason } from "@/lib/season";
 import { NewYearBanner } from "@/components/customer/seasonal/NewYearBanner";
 import { getActiveBundleHref } from "@/lib/queries/bundles";
+import { getRaffleState } from "@/lib/queries/raffle";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -25,19 +26,25 @@ export default async function HomePage() {
   // руу холбоос Header-ийн "Ангиллууд" чип, Footer-т хэвээр.
   // Баярын чимэглэл огноогоор (УБ) өөрөө асч унтарна — lib/season.ts
   const season = activeSeason();
-  const [brands, featured, newArrivals, slides, bundleHref] = await Promise.all([
+  const [brands, featured, newArrivals, slides, bundleHref, raffle] = await Promise.all([
     getBrandsWithProductCount(),
     getFeaturedProducts(4),
     getNewArrivals(4),
     getPublicHeroSlides(),
     // Шинэ жилийн багц (0063) зарагдаж буй үед баннерын товч түүн рүү
     season?.id === "new-year" ? getActiveBundleHref("shine-jiliin-bagts") : null,
+    // Баримтаар азтан шалгаруулах (0064) — бүртгэл нээлттэй үед баннерт холбоос
+    season?.id === "new-year" ? getRaffleState() : null,
   ]);
 
   return (
     <>
       {season?.id === "new-year" && (
-        <NewYearBanner season={season} ctaHref={bundleHref ?? undefined} />
+        <NewYearBanner
+          season={season}
+          ctaHref={bundleHref ?? undefined}
+          showRaffle={!!raffle?.open}
+        />
       )}
       <ViewItemListEvent listId="featured" listName="Онцлох бүтээгдэхүүн" items={featured.map((product) => ({ item_id: product.id, item_name: product.name_mn, item_category: product.category?.name_mn ?? undefined, price: Number(product.price), quantity: 1 }))} />
       <ViewItemListEvent listId="new_arrivals" listName="Шинээр нэмэгдсэн" items={newArrivals.map((product) => ({ item_id: product.id, item_name: product.name_mn, item_category: product.category?.name_mn ?? undefined, price: Number(product.price), quantity: 1 }))} />

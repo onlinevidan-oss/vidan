@@ -1085,6 +1085,145 @@ export type Database = {
         }
         Relationships: []
       }
+      raffle_receipts: {
+        Row: {
+          created_at: string
+          ddtd: string | null
+          id: string
+          image_path: string
+          image_sha256: string
+          ip_hash: string | null
+          note: string | null
+          phone: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          round_id: string
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ddtd?: string | null
+          id?: string
+          image_path: string
+          image_sha256: string
+          ip_hash?: string | null
+          note?: string | null
+          phone: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          round_id: string
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          ddtd?: string | null
+          id?: string
+          image_path?: string
+          image_sha256?: string
+          ip_hash?: string | null
+          note?: string | null
+          phone?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          round_id?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "raffle_receipts_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "raffle_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      raffle_rounds: {
+        Row: {
+          created_at: string
+          draw_at: string
+          ends_at: string
+          id: string
+          name: string
+          prize: string
+          starts_at: string
+          winners: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          draw_at: string
+          ends_at: string
+          id: string
+          name: string
+          prize: string
+          starts_at: string
+          winners: number
+        }
+        Update: {
+          created_at?: string
+          draw_at?: string
+          ends_at?: string
+          id?: string
+          name?: string
+          prize?: string
+          starts_at?: string
+          winners?: number
+        }
+        Relationships: []
+      }
+      raffle_winners: {
+        Row: {
+          decided_at: string | null
+          drawn_at: string
+          drawn_by: string | null
+          id: string
+          note: string | null
+          phone: string
+          place: number
+          round_id: string
+          status: string
+          tickets: number
+        }
+        ComputedFields: never
+        Insert: {
+          decided_at?: string | null
+          drawn_at?: string
+          drawn_by?: string | null
+          id?: string
+          note?: string | null
+          phone: string
+          place: number
+          round_id: string
+          status?: string
+          tickets: number
+        }
+        Update: {
+          decided_at?: string | null
+          drawn_at?: string
+          drawn_by?: string | null
+          id?: string
+          note?: string | null
+          phone?: string
+          place?: number
+          round_id?: string
+          status?: string
+          tickets?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "raffle_winners_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "raffle_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referral_codes: {
         Row: {
           code: string
@@ -1575,6 +1714,14 @@ export type Database = {
           movement_id: string
           new_stock: number
           product_id: string
+        }[]
+      }
+      raffle_tickets: {
+        Args: { p_round: string }
+        Returns: {
+          orders: number
+          phone: string
+          receipts: number
         }[]
       }
       record_stock_movement: {

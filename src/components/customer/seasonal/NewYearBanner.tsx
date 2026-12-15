@@ -28,10 +28,13 @@ function copy(s: Season) {
 export function NewYearBanner({
   season,
   ctaHref = "/products",
+  showRaffle = false,
 }: {
   season: Season;
   /** Баярын багц зарагдаж буй үед түүний хуудас (0063), эс бөгөөс бүх бараа */
   ctaHref?: string;
+  /** Баримт бүртгэл нээлттэй үед /sugalaa руу 2 дахь товч (0064, эзний хүсэлт) */
+  showRaffle?: boolean;
 }) {
   const c = copy(season);
   return (
@@ -99,12 +102,25 @@ export function NewYearBanner({
           </div>
         )}
 
-        <Link
-          href={ctaHref}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#f6c445] px-5 text-[14px] font-extrabold text-ink-900 shadow-sm transition hover:brightness-105 max-md:w-full"
+        {/* Хоёр товч ижил: цагаан дэвсгэр, улаан бичиг, ижил өндөр, өргөн (эзний хүсэлт 12-15) */}
+        <div
+          className={`grid shrink-0 grid-cols-1 gap-2 max-md:w-full ${showRaffle ? "sm:grid-cols-2" : ""}`}
         >
-          🎁 Баярын захиалга өгөх
-        </Link>
+          <Link
+            href={ctaHref}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl py-2 text-center leading-tight sm:whitespace-nowrap bg-white px-5 text-[14px] font-extrabold text-brand-700 shadow-[0_4px_12px_rgba(0,0,0,0.18)] transition hover:-translate-y-0.5 hover:bg-cream-100"
+          >
+            🎁 Баярын захиалга өгөх
+          </Link>
+          {showRaffle && (
+            <Link
+              href="/sugalaa"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl py-2 text-center leading-tight sm:whitespace-nowrap bg-white px-5 text-[14px] font-extrabold text-brand-700 shadow-[0_4px_12px_rgba(0,0,0,0.18)] transition hover:-translate-y-0.5 hover:bg-cream-100"
+            >
+              🎟 Баримтаа бүртгүүлээд азтан бол
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Доод цасан хунгар */}
