@@ -33,7 +33,8 @@ function Rules({ round }: { round: RaffleRound }) {
         <span>🛒</span>
         <span>
           VIDAN бүтээгдэхүүнийг <strong>аль ч дэлгүүрээс</strong> (ойрын дэлгүүр, сүлжээ дэлгүүр,
-          vidan.mn) {md(round.starts_at)}–{md(round.ends_at, 1)}-ний хооронд худалдан авсан баримт хамаарна.
+          vidan.mn) {md(round.starts_at)}–{md(round.ends_at, 1)}-ний хооронд худалдан авсан,{" "}
+          <strong>VIDAN бүтээгдэхүүн нь бичигдсэн</strong> баримт хамаарна.
         </span>
       </li>
       <li className="flex gap-2.5">

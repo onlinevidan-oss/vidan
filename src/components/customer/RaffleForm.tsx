@@ -190,6 +190,11 @@ export function RaffleForm({ defaultPhone = "" }: { defaultPhone?: string }) {
 
       <div>
         <div className="mb-1.5 text-[13px] font-bold text-ink-700">Баримтын зураг</div>
+        {/* Зураг бол VIDAN-ы бараа авсны гол нотолгоо (эзэн 12-15) */}
+        <div className="mb-2 rounded-lg bg-[#fff4d6] px-3 py-2 text-[12px] font-semibold text-[#7a5500]">
+          📌 Баримт дээрх <strong>VIDAN бүтээгдэхүүний нэр</strong> тод харагдахаар зургаа бүтэн авна уу.
+          VIDAN бүтээгдэхүүн харагдахгүй баримт хүчингүй болно.
+        </div>
         <label
           htmlFor="raffle-image"
           className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[12px] border-[1.5px] border-dashed border-ink-300 bg-cream-100 px-4 py-5 text-center transition hover:border-brand-500"
@@ -201,7 +206,7 @@ export function RaffleForm({ defaultPhone = "" }: { defaultPhone?: string }) {
             <>
               <span className="text-3xl">📷</span>
               <span className="text-sm font-bold text-ink-800">Зураг авах / сонгох</span>
-              <span className="text-[11px] text-ink-500">Баримт бүтэн, тод харагдах</span>
+              <span className="text-[11px] text-ink-500">VIDAN бүтээгдэхүүн нь харагдах, бүтэн, тод</span>
             </>
           )}
         </label>

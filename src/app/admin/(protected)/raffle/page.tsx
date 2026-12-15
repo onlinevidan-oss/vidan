@@ -148,6 +148,10 @@ export default async function AdminRaffle({ searchParams }: PageProps<"/admin/ra
         <section className="rounded-2xl border border-ink-200 bg-white">
           <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 p-4">
             <h2 className="font-display mr-2 text-lg font-extrabold text-ink-900">Баримтууд</h2>
+            <span className="basis-full text-[11px] text-ink-500 sm:order-last">
+              Зургаас VIDAN бүтээгдэхүүн байгаа эсэхийг шалгана — байхгүй бол «Татгалзах» (эрхэд тооцогдохгүй).
+              Зураг дээр дарвал томоор нээгдэнэ.
+            </span>
             <Chip href={href({ status: undefined, page: undefined })} active={!status} label="Бүгд" />
             <Chip href={href({ status: "pending", page: undefined })} active={status === "pending"} label="Шалгаагүй" />
             <Chip href={href({ status: "approved", page: undefined })} active={status === "approved"} label="Зөв" />
