@@ -64,25 +64,17 @@ export const FRUIT_VARIETIES: FruitVarietyDef[] = [
     ],
   },
   {
+    // 2026-12-16 эзэн: Польш алим одоо Gala — POOL-PL кг нөөцөөс 1.5кг ба
+    // 12кг хайрцгаар (1кг-ыг зарахгүй; Шинэ жилийн багцын алим мөн энэ нөөцөөс)
     id: "polsh",
-    origin: "Польш",
-    flag: "🇵🇱",
-    variety: null,
-    image: "/fruit/polsh-red-v4.jpg",
-    options: [
-      { label: "1 кг савлагаа", sku: "VIDAN055" },
-      { label: "1.5 кг савлагаа", sku: "VIDAN056" },
-      { label: "12 кг бүтэн хайрцаг", sku: "VIDAN048" },
-    ],
-  },
-  {
-    // 2026-12-16 эзэн: Польш Gala 12кг хайрцгаар (нөөцгүй, ширхгээр тоологдоно)
-    id: "polsh-gala",
     origin: "Польш",
     flag: "🇵🇱",
     variety: "Gala",
     image: "/fruit/polsh-gala-v1.jpg",
-    options: [{ label: "12 кг бүтэн хайрцаг", sku: "VIDAN050" }],
+    options: [
+      { label: "1.5 кг савлагаа", sku: "VIDAN056" },
+      { label: "12 кг бүтэн хайрцаг", sku: "VIDAN048" },
+    ],
   },
 ];
 
