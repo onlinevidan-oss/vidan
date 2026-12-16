@@ -75,6 +75,15 @@ export const FRUIT_VARIETIES: FruitVarietyDef[] = [
       { label: "12 кг бүтэн хайрцаг", sku: "VIDAN048" },
     ],
   },
+  {
+    // 2026-12-16 эзэн: Польш Gala 12кг хайрцгаар (нөөцгүй, ширхгээр тоологдоно)
+    id: "polsh-gala",
+    origin: "Польш",
+    flag: "🇵🇱",
+    variety: "Gala",
+    image: "/fruit/polsh-gala-v1.jpg",
+    options: [{ label: "12 кг бүтэн хайрцаг", sku: "VIDAN050" }],
+  },
 ];
 
 export const FRUIT_SKUS = FRUIT_VARIETIES.flatMap((v) => v.options.map((o) => o.sku));
