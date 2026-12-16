@@ -95,6 +95,7 @@ export function TopBarTools({ alerts }: { alerts: AdminAlerts }) {
     { n: alerts.outStock, icon: "⛔", label: "Дууссан бараа (дэлгүүрт харагдаж байна)", href: "/admin/products?status=out" },
     { n: alerts.lowStock, icon: "⚠️", label: "Дуусч буй бараа", href: "/admin/products?status=low" },
     { n: alerts.openFeedback, icon: "💬", label: "Шийдээгүй санал хүсэлт", href: "/admin/feedback" },
+    { n: alerts.partnerRequests, icon: "🏪", label: "Харилцагч дэлгүүрийн хүсэлт", href: "/admin/partners" },
   ].filter((i) => i.n > 0);
 
   return (

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { TopBar } from "@/components/admin/TopBar";
 import { OrderCard } from "@/components/admin/OrderCard";
 import { getAdminOrdersPage, getOrderStatusCounts } from "@/lib/queries/orders";
+import { getPartnerNames } from "@/lib/queries/partners";
 import { STATUS_LABEL } from "@/lib/order-status";
 import {
   ORDERS_PAGE_SIZE,
@@ -18,9 +19,10 @@ export default async function AdminOrders({
 }: PageProps<"/admin/orders">) {
   const filter = parseOrderListParams(await searchParams);
 
-  const [{ counts, total, unpaid, unpaidAll }, list] = await Promise.all([
+  const [{ counts, total, unpaid, unpaidAll }, list, partnerNames] = await Promise.all([
     getOrderStatusCounts(),
     getAdminOrdersPage(filter),
+    getPartnerNames(),
   ]);
 
   // Байхгүй хуудас (хуучин холбоос, шүүлтүүр солигдсон) — эхний хуудас руу
@@ -59,6 +61,13 @@ export default async function AdminOrders({
               )}
             </div>
           </div>
+          {/* Хөтөлбөр 4.3 — савлах захиалгуудад хавчуулах хуудсыг нэг дор */}
+          <Link
+            href="/admin/orders/hevleh?pending=1"
+            className="rounded-[10px] border-[1.5px] border-ink-200 bg-white px-4 py-2 text-sm font-bold text-ink-700 transition hover:border-brand-500 hover:text-brand-700"
+          >
+            🖨 Хавчуулах хуудас
+          </Link>
         </div>
 
         {/* Хайлт ба огноо — GET форм тул шүүлтүүр URL-д хадгалагдана.
@@ -154,7 +163,11 @@ export default async function AdminOrders({
           ) : (
             <div className="divide-y divide-ink-100">
               {list.orders.map((o) => (
-                <OrderCard key={o.id} order={o} />
+                <OrderCard
+                  key={o.id}
+                  order={o}
+                  partnerName={o.user_id ? partnerNames.get(o.user_id) : null}
+                />
               ))}
             </div>
           )}

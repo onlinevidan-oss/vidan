@@ -621,6 +621,97 @@ export type Database = {
           },
         ]
       }
+      partner_rewards: {
+        Row: {
+          given_at: string
+          given_by: string | null
+          id: string
+          month: string
+          reward: string
+          step: number
+          user_id: string
+        }
+        Insert: {
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          month: string
+          reward: string
+          step: number
+          user_id: string
+        }
+        Update: {
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          month?: string
+          reward?: string
+          step?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_rewards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      partners: {
+        Row: {
+          address: string
+          contact_name: string | null
+          created_at: string
+          note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          shop_name: string
+          source: string
+          status: string
+          tin: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address: string
+          contact_name?: string | null
+          created_at?: string
+          note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shop_name: string
+          source?: string
+          status?: string
+          tin?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          contact_name?: string | null
+          created_at?: string
+          note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shop_name?: string
+          source?: string
+          status?: string
+          tin?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partners_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_bundle_items: {
         Row: {
           bundle_id: string
@@ -1360,6 +1451,7 @@ export type Database = {
       }
       sms_broadcasts: {
         Row: {
+          audience: string
           created_at: string
           created_by: string | null
           failed: number
@@ -1374,6 +1466,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audience?: string
           created_at?: string
           created_by?: string | null
           failed?: number
@@ -1387,6 +1480,7 @@ export type Database = {
           text: string
         }
         Update: {
+          audience?: string
           created_at?: string
           created_by?: string | null
           failed?: number
@@ -1552,6 +1646,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_partner: {
+        Args: {
+          p_address: string
+          p_contact_name: string
+          p_shop_name: string
+          p_tin: string
+        }
+        Returns: string
+      }
       calc_order_totals:
         | {
             Args: { p_item_count?: number; p_subtotal: number }
@@ -1724,6 +1827,7 @@ export type Database = {
           receipts: number
         }[]
       }
+      referral_code_for: { Args: { p_uid: string }; Returns: string | null }
       record_stock_movement: {
         Args: {
           p_kind: string

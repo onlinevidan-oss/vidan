@@ -1,7 +1,9 @@
 "use client";
 
 /**
- * Масс SMS — бүртгэлтэй бүх дугаар руу хуваарьт цагт (0047).
+ * Масс SMS — хуваарьт цагт (0047). Хүрээ (0067): бүртгэлтэй хэрэглэгч,
+ * азтан шалгаруулалтад баримт бүртгүүлсэн дугаар, эсвэл хоёулаа
+ * (хөтөлбөрийн 4.3 — сар бүрийн SMS).
  * Эхлээд "Туршилт" товчоор админы дугаар руу нэг SMS явуулж шалгана.
  */
 import { useState, useTransition } from "react";
@@ -11,7 +13,13 @@ import {
   scheduleBroadcast,
   sendBroadcastTest,
 } from "@/app/admin/(protected)/settings/actions";
-import { smsSegments } from "@/lib/sms/recipients";
+import {
+  AUDIENCE_LABEL,
+  BROADCAST_AUDIENCES,
+  isBroadcastAudience,
+  smsSegments,
+  type BroadcastAudience,
+} from "@/lib/sms/recipients";
 
 export type BroadcastRow = {
   id: string;
@@ -21,6 +29,8 @@ export type BroadcastRow = {
   recipients: number | null;
   sent: number;
   failed: number;
+  /** 0067-оос өмнөх мөрөнд байхгүй — "all" гэж үзнэ */
+  audience?: string | null;
 };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -47,8 +57,8 @@ export function SmsBroadcastPanel({
   today,
 }: {
   rows: BroadcastRow[];
-  /** Одоогийн хүлээн авагчийн тоо */
-  recipients: number;
+  /** Хүрээ тус бүрийн одоогийн хүлээн авагчийн тоо */
+  recipients: Record<BroadcastAudience, number>;
   /** УБ өдөр "YYYY-MM-DD" */
   today: string;
 }) {
@@ -56,6 +66,8 @@ export function SmsBroadcastPanel({
   const [text, setText] = useState("");
   const [date, setDate] = useState(today);
   const [time, setTime] = useState("19:00");
+  const [audience, setAudience] = useState<BroadcastAudience>("all");
+  const count = recipients[audience];
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const seg = text.trim() ? smsSegments(text.trim()) : 0;
@@ -82,15 +94,39 @@ export function SmsBroadcastPanel({
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={3}
-            placeholder="Захиалга хийгээд азтан болоорой! Дэлгэрэнгүй: https://…"
+            placeholder="Баримтаа бүртгүүлээд азтан болоорой!"
             className={`mt-1 w-full ${INPUT}`}
           />
         </label>
         <div className="mt-1 text-[11px] text-ink-500">
-          {text.trim().length + 6} тэмдэгт (« VIDAN»-тай) · {seg} хэсэг · {recipients} дугаар →{" "}
-          <strong className="text-ink-900">{seg * recipients} SMS</strong> нэг илгээлтэд
+          {text.trim().length + 6} тэмдэгт (« VIDAN»-тай) · {seg} хэсэг · {count} дугаар →{" "}
+          <strong className="text-ink-900">{seg * count} SMS</strong> нэг илгээлтэд
         </div>
       </div>
+
+      <fieldset>
+        <legend className="text-xs text-ink-700">Хэнд</legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {BROADCAST_AUDIENCES.map((a) => (
+            <label
+              key={a}
+              className={`flex cursor-pointer items-center gap-2 rounded-[8px] border-[1.5px] px-3 py-2 text-[13px] transition ${
+                audience === a ? "border-brand-600 bg-brand-50 font-bold text-brand-700" : "border-ink-200 bg-white text-ink-700"
+              }`}
+            >
+              <input
+                type="radio"
+                name="audience"
+                value={a}
+                checked={audience === a}
+                onChange={() => setAudience(a)}
+                className="accent-brand-600"
+              />
+              {AUDIENCE_LABEL[a]} · {recipients[a]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-ink-700">
@@ -104,7 +140,7 @@ export function SmsBroadcastPanel({
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => scheduleBroadcast({ text, date, time }), "Хуваарьт нэмлээ")}
+          onClick={() => run(() => scheduleBroadcast({ text, date, time, audience }), "Хуваарьт нэмлээ")}
           className="rounded-[8px] bg-brand-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-700 disabled:opacity-60"
         >
           Хуваарьт нэмэх
@@ -133,9 +169,14 @@ export function SmsBroadcastPanel({
                 <span className="w-[110px] shrink-0 font-bold tabular-nums text-ink-900">{when(r.send_at)}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${st.cls}`}>{st.label}</span>
                 <span className="text-[12px] text-ink-500">
-                  {r.status === "scheduled"
-                    ? `${recipients} дугаар`
-                    : `${r.sent}/${r.recipients ?? "—"} илгээгдсэн${r.failed ? ` · ${r.failed} амжилтгүй` : ""}`}
+                  {(() => {
+                    const a = isBroadcastAudience(r.audience) ? r.audience : "all";
+                    const n =
+                      r.status === "scheduled"
+                        ? `${recipients[a]} дугаар`
+                        : `${r.sent}/${r.recipients ?? "—"} илгээгдсэн${r.failed ? ` · ${r.failed} амжилтгүй` : ""}`;
+                    return `${AUDIENCE_LABEL[a]} · ${n}`;
+                  })()}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-[12px] text-ink-500" title={r.text}>
                   {r.text}

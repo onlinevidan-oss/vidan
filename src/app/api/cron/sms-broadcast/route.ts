@@ -14,7 +14,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendSms } from "@/lib/sms/client";
-import { broadcastRecipients } from "@/lib/sms/recipients";
+import { isBroadcastAudience } from "@/lib/sms/recipients";
+import { loadAudiencePhones } from "@/lib/sms/broadcast-audience";
 import { ubHour } from "@/lib/order-hold";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,8 @@ export async function GET(request: NextRequest) {
 
   const { data: due, error: dueErr } = await admin
     .from("sms_broadcasts")
-    .select("id, text, send_at, status")
+    // "*" — audience багана (0067) санд ороогүй үед ч алдаа өгөхгүй
+    .select("*")
     .in("status", ["scheduled", "sending"])
     .lte("send_at", new Date(now).toISOString())
     .order("send_at")
@@ -64,12 +66,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: true, skipped: "хоцорсон тул цуцлав", id: b.id });
   }
 
-  // Хүлээн авагчид — бүртгэлтэй утас, ажилтнаас бусад
-  const [profiles, { data: staff }] = await Promise.all([
-    allProfiles(admin),
-    admin.from("staff").select("id"),
-  ]);
-  const phones = broadcastRecipients(profiles, new Set((staff ?? []).map((s) => s.id)));
+  // Хүлээн авагчид — сонгосон хүрээгээр (0067), ажилтнаас бусад.
+  // Хуучин илгээлт / багана байхгүй бол "all" — бүртгэлтэй бүх хэрэглэгч.
+  const rawAudience = (b as { audience?: unknown }).audience;
+  const phones = await loadAudiencePhones(admin, isBroadcastAudience(rawAudience) ? rawAudience : "all");
 
   if (b.status === "scheduled") {
     const { data: claimed } = await admin
@@ -131,15 +131,4 @@ export async function GET(request: NextRequest) {
     .eq("id", b.id);
 
   return NextResponse.json({ ok: true, id: b.id, sent, failed, finished, recipients: phones.length });
-}
-
-/** profiles-ийг бүгдийг нь (1000-аар) — Supabase нэг удаад 1000 буцаадаг */
-async function allProfiles(admin: ReturnType<typeof createAdminClient>) {
-  const out: { id: string; phone: string | null }[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data } = await admin.from("profiles").select("id, phone").range(from, from + 999);
-    out.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
-  return out;
 }

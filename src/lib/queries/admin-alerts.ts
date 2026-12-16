@@ -20,11 +20,13 @@ export type AdminAlerts = {
   outStock: number;
   /** Шийдээгүй санал хүсэлт */
   openFeedback: number;
+  /** Батлагдаагүй харилцагч дэлгүүрийн хүсэлт (0069) */
+  partnerRequests: number;
 };
 
 export const getAdminAlerts = cache(async (): Promise<AdminAlerts> => {
   const supabase = await createClient();
-  const [newOrders, unpaidOrders, stock, openFeedback] = await Promise.all([
+  const [newOrders, unpaidOrders, stock, openFeedback, partnerRequests] = await Promise.all([
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
@@ -40,6 +42,11 @@ export const getAdminAlerts = cache(async (): Promise<AdminAlerts> => {
       .from("feedback")
       .select("id", { count: "exact", head: true })
       .eq("is_handled", false),
+    // Хүснэгт санд ороогүй бол алдаа → 0
+    supabase
+      .from("partners")
+      .select("user_id", { count: "exact", head: true })
+      .eq("status", "pending"),
   ]);
   return {
     newOrders: newOrders.count ?? 0,
@@ -47,5 +54,6 @@ export const getAdminAlerts = cache(async (): Promise<AdminAlerts> => {
     lowStock: stock.low,
     outStock: stock.out,
     openFeedback: openFeedback.count ?? 0,
+    partnerRequests: partnerRequests.error ? 0 : (partnerRequests.count ?? 0),
   };
 });

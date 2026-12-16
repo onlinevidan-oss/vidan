@@ -4,10 +4,11 @@ import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parseRecipients } from "@/lib/sms/recipients";
+import { AUDIENCE_LABEL, isBroadcastAudience, parseRecipients } from "@/lib/sms/recipients";
 import { logStaffActivity } from "@/lib/staff-activity";
 import { sendSms } from "@/lib/sms/client";
-import { getSmsSettings } from "@/lib/queries/settings";
+import { getSmsSettings, SMS_SETTINGS_DEFAULTS } from "@/lib/queries/settings";
+import { REORDER_DAYS_MAX, REORDER_DAYS_MIN } from "@/lib/sms/reorder";
 import { COMMERCE_DEFAULTS } from "@/lib/pricing";
 import {
   applyLoyaltyEdit,
@@ -405,8 +406,20 @@ export async function updateSmsSettings(
   if (payload.entered_enabled && !enteredTpl) {
     return { ok: false, error: "\"Шивсэн\" мэдэгдлийн текст хоосон байна" };
   }
+  const reorderTpl = (payload.reorder_template ?? "").trim();
+  if (payload.reorder_enabled && !reorderTpl) {
+    return { ok: false, error: "\"Дахин захиалах\" сануулгын текст хоосон байна" };
+  }
+  const reorderDays = Math.round(Number(payload.reorder_days ?? SMS_SETTINGS_DEFAULTS.reorder_days));
+  if (!Number.isFinite(reorderDays) || reorderDays < REORDER_DAYS_MIN || reorderDays > REORDER_DAYS_MAX) {
+    return {
+      ok: false,
+      error: `"Дахин захиалах" сануулгын хоног ${REORDER_DAYS_MIN}-${REORDER_DAYS_MAX} байх ёстой`,
+    };
+  }
   // Хэт урт SMS = олон segment = илүү төлбөр. 3 segment-ээр хязгаарлав.
   if (
+    reorderTpl.length > 210 ||
     paid.length > 210 ||
     cancelled.length > 210 ||
     unpaid.length > 210 ||
@@ -440,6 +453,9 @@ export async function updateSmsSettings(
     entered_enabled: !!payload.entered_enabled,
     entered_phones: enteredPhones.valid.join(", "),
     entered_template: enteredTpl,
+    reorder_enabled: !!payload.reorder_enabled,
+    reorder_template: reorderTpl,
+    reorder_days: reorderDays,
   };
 
   const supabase = await createClient();
@@ -465,9 +481,14 @@ export async function scheduleBroadcast(payload: {
   text: string;
   date: string;
   time: string;
+  /** 0067 — хэнд илгээх. Өгөөгүй бол бүртгэлтэй бүх хэрэглэгч */
+  audience?: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const guard = await requireAdmin();
   if (!guard.ok) return { ok: false, error: guard.error };
+
+  const audience = payload.audience ?? "all";
+  if (!isBroadcastAudience(audience)) return { ok: false, error: "Хүлээн авагчийн хүрээ буруу байна" };
 
   const text = payload.text.trim();
   if (!text) return { ok: false, error: "Текст хоосон байна" };
@@ -486,12 +507,14 @@ export async function scheduleBroadcast(payload: {
     text,
     send_at: sendAt.toISOString(),
     created_by: guard.staff.id,
+    // "all" бол багана заахгүй — 0067 санд ороогүй үед ч хуучин шигээ ажиллана
+    ...(audience === "all" ? {} : { audience }),
   });
   if (error) return { ok: false, error: error.message };
 
   await logStaffActivity({
     action: "sms_broadcast_schedule",
-    summary: `Масс SMS хуваарьт нэмэв: ${payload.date} ${payload.time}`,
+    summary: `Масс SMS хуваарьт нэмэв: ${payload.date} ${payload.time} (${AUDIENCE_LABEL[audience]})`,
     entityType: "settings",
   });
   revalidatePath("/admin/settings");

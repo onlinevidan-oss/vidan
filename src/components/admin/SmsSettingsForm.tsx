@@ -26,7 +26,8 @@ function preview(template: string): string {
     .replaceAll("{left}", "1 цаг 35 минут")
     .replaceAll("{link}", "vidan.mn/t/10281")
     .replaceAll("{phone}", "99112233")
-    .replaceAll("{staff}", "Номин-Эрдэнэ");
+    .replaceAll("{staff}", "Номин-Эрдэнэ")
+    .replaceAll("{days}", "25");
 }
 
 function segments(text: string): number {
@@ -147,6 +148,31 @@ export function SmsSettingsForm({ initial }: { initial: SmsSettings }) {
         </label>
       </SmsBlock>
 
+      <SmsBlock
+        title="Дахин захиалах — сануулга"
+        desc="Сүүлийн захиалга төлөгдсөнөөс хойш заасан хоног өнгөрөхөд нэг удаа, өдрийн 11 цагт (дахин захиалсан хүнд явахгүй)"
+        enabled={form.reorder_enabled}
+        onToggle={(v) => set("reorder_enabled", v)}
+        template={form.reorder_template}
+        onTemplate={(v) => set("reorder_template", v)}
+      >
+        <label className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-700">
+          Сүүлийн захиалгаас хойш
+          <input
+            type="number"
+            min={7}
+            max={90}
+            value={form.reorder_days}
+            onChange={(e) => set("reorder_days", Number(e.target.value))}
+            className="w-20 rounded-[8px] border-[1.5px] border-ink-200 bg-white px-2 py-1 text-sm font-bold outline-none transition focus:border-brand-500"
+          />
+          хоногийн дараа
+          <span className="text-ink-500">
+            (CallPro холбоостой SMS татгалздаг — холбоос бүү бич)
+          </span>
+        </label>
+      </SmsBlock>
+
       <div className="rounded-xl bg-cream px-4 py-3 text-xs leading-relaxed text-ink-700">
         <strong className="text-ink-900">Орлуулах утга:</strong>{" "}
         <code className="rounded bg-white px-1.5 py-0.5 font-bold">
@@ -168,7 +194,11 @@ export function SmsSettingsForm({ initial }: { initial: SmsSettings }) {
         <code className="rounded bg-white px-1.5 py-0.5 font-bold">
           {"{phone}"}
         </code>{" "}
-        захиалагчийн утас (зөвхөн админы мэдэгдэлд)
+        захиалагчийн утас (зөвхөн админы мэдэгдэлд) ·{" "}
+        <code className="rounded bg-white px-1.5 py-0.5 font-bold">
+          {"{days}"}
+        </code>{" "}
+        хоног (зөвхөн «Дахин захиалах»-д)
         <div className="mt-2 text-ink-500">
           Хүргэлтийн явцын SMS (бэлтгэж байна / хүргэлтэд / хүргэгдсэн)
           илгээгддэггүй — захиалагч сайт дээрээсээ шууд хардаг. Нэг захиалгад

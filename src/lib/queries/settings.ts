@@ -202,6 +202,13 @@ export type SmsSettings = {
   entered_phones: string;
   /** {staff} — шивсэн ажилтны нэр, {order} — захиалгын дугаар */
   entered_template: string;
+  /**
+   * "Дахин захиалах" сануулга (хөтөлбөр 4.2-5, 0065) — сүүлийн захиалгаас
+   * `reorder_days` хоногийн дараа нэг удаа. {days}, {order} орлуулагдана.
+   */
+  reorder_enabled: boolean;
+  reorder_template: string;
+  reorder_days: number;
 };
 
 export const SMS_SETTINGS_DEFAULTS: SmsSettings = {
@@ -224,6 +231,11 @@ export const SMS_SETTINGS_DEFAULTS: SmsSettings = {
   entered_enabled: false,
   entered_phones: "",
   entered_template: "{staff} {order} захиалгыг шивлээ",
+  // Эзэн текстээ батлаад өөрөө асаана. CallPro холбоостой SMS-ийг
+  // татгалздаг тул холбоосгүй; " VIDAN" залгахад 64 тэмдэгт = 1 SMS.
+  reorder_enabled: false,
+  reorder_template: "Өмнөх захиалгаа «Дахин захиалах» товчоор нэг дор давтаарай",
+  reorder_days: 25,
 };
 
 export async function getSmsSettings(): Promise<SmsSettings> {

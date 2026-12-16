@@ -14,6 +14,7 @@ const MAIN_NAV = [
   { href: "/admin/products",   label: "Бүтээгдэхүүн",    icon: "🛒" },
   { href: "/admin/inventory",  label: "Агуулах",         icon: "🏬" },
   { href: "/admin/customers",  label: "Хэрэглэгч",       icon: "👥" },
+  { href: "/admin/partners",   label: "Харилцагч",       icon: "🏪" },
 ];
 
 const OTHER_NAV = [
@@ -49,11 +50,14 @@ const FRUIT_NAV = [
 export function Sidebar({
   user,
   newOrders = 0,
+  partnerRequests = 0,
   variant = "vidan",
 }: {
   user: { fullName: string; role: string; initials: string };
   /** Төлөгдсөн, хараахан бэлтгэж эхлээгүй захиалгын тоо */
   newOrders?: number;
+  /** Батлагдаагүй харилцагч дэлгүүрийн хүсэлт (0069) */
+  partnerRequests?: number;
   /** "fruit" — жимсний компанийн хэсэг (/admin/fruit) */
   variant?: "vidan" | "fruit";
 }) {
@@ -67,7 +71,11 @@ export function Sidebar({
   }, []);
   const close = () => setOpen(false);
   const mainNav = MAIN_NAV.map((item) =>
-    item.href === "/admin/orders" ? { ...item, badge: newOrders } : item,
+    item.href === "/admin/orders"
+      ? { ...item, badge: newOrders }
+      : item.href === "/admin/partners"
+        ? { ...item, badge: partnerRequests }
+        : item,
   );
 
   function isActive(href: string) {

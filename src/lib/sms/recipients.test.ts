@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { broadcastRecipients, parseRecipients, smsSegments } from "./recipients.ts";
+import { audienceRecipients, broadcastRecipients, isBroadcastAudience, parseRecipients, smsSegments } from "./recipients.ts";
 
 describe("parseRecipients", () => {
   test("таслалаар тусгаарласан дугааруудыг задална", () => {
@@ -69,5 +69,36 @@ describe("smsSegments", () => {
       smsSegments("Захиалга хийгээд азтан болоорой! Дэлгэрэнгүй: https://www.facebook.com/share/p/1CZk2V7kZj/"),
       2,
     );
+  });
+});
+
+describe("audienceRecipients", () => {
+  const profiles = [
+    { id: "a", phone: "99112233" },
+    { id: "staff", phone: "94070800" },
+    { id: "b", phone: "88001122" },
+  ];
+  const staffIds = new Set(["staff"]);
+  const rafflePhones = ["99112233", "95556677", "94070800", null, "123", "+976 8800 9900"];
+
+  test("all — бүртгэлтэй л, баримтынх орохгүй (хуучин зан төлөв)", () => {
+    const r = audienceRecipients({ audience: "all", profiles, staffIds, rafflePhones });
+    assert.deepEqual(r.sort(), ["88001122", "99112233"]);
+  });
+
+  test("all_raffle — нэгтгэнэ, давхардалгүй, ажилтны утас хасагдана", () => {
+    const r = audienceRecipients({ audience: "all_raffle", profiles, staffIds, rafflePhones });
+    assert.deepEqual(r.sort(), ["88001122", "88009900", "95556677", "99112233"]);
+  });
+
+  test("raffle — зөвхөн баримт бүртгүүлсэн, ажилтангүй", () => {
+    const r = audienceRecipients({ audience: "raffle", profiles, staffIds, rafflePhones });
+    assert.deepEqual(r.sort(), ["88009900", "95556677", "99112233"]);
+  });
+
+  test("isBroadcastAudience", () => {
+    assert.ok(isBroadcastAudience("all_raffle"));
+    assert.equal(isBroadcastAudience("everyone"), false);
+    assert.equal(isBroadcastAudience(null), false);
   });
 });

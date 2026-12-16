@@ -24,7 +24,7 @@ export default async function AdminLayout({
   // Хэн, хэзээ админд орсныг бүртгэнэ (30 минутад нэг удаа — 0046).
   // Алдаа гарвал хуудсыг саатуулахгүй.
   const supabase = await createClient();
-  const [{ newOrders }, touch] = await Promise.all([
+  const [{ newOrders, partnerRequests }, touch] = await Promise.all([
     getAdminAlerts(),
     supabase.rpc("touch_staff_login"),
   ]);
@@ -46,6 +46,7 @@ export default async function AdminLayout({
           initials,
         }}
         newOrders={newOrders}
+        partnerRequests={partnerRequests}
       />
       <main className="flex min-h-screen min-w-0 flex-col print:min-h-0">{children}</main>
       {/* Шинэ захиалгыг хуудас дахин ачаалалгүй тусгана */}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TopBar } from "@/components/admin/TopBar";
 import { KpiCard } from "@/components/admin/KpiCard";
 import { getDashboardStats } from "@/lib/queries/dashboard";
+import { getPartnerNames } from "@/lib/queries/partners";
 import { OrderCard } from "@/components/admin/OrderCard";
 import { getCurrentStaff } from "@/lib/queries/staff";
 import { formatMnt } from "@/lib/utils";
@@ -10,9 +11,10 @@ import { formatUbDate, ubDateKey } from "@/lib/datetime";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboard() {
-  const [staff, stats] = await Promise.all([
+  const [staff, stats, partnerNames] = await Promise.all([
     getCurrentStaff(),
     getDashboardStats(),
+    getPartnerNames(),
   ]);
 
   // Сервер UTC-аар ажилладаг тул УБ өдрөөр бичнэ — эс тэгвээс өглөөний
@@ -127,7 +129,11 @@ export default async function AdminDashboard() {
           ) : (
             <div className="divide-y divide-ink-100">
               {stats.recentOrders.map((o) => (
-                <OrderCard key={o.id} order={o} />
+                <OrderCard
+                  key={o.id}
+                  order={o}
+                  partnerName={o.user_id ? partnerNames.get(o.user_id) : null}
+                />
               ))}
             </div>
           )}

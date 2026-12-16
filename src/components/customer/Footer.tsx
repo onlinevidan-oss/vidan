@@ -63,6 +63,7 @@ export function Footer({
             title="Компани"
             items={[
               { label: "Бидний тухай", href: "/about" },
+              { label: "Харилцагч дэлгүүрт", href: "/hariltsagch" },
               { label: "Мэдээ мэдээлэл", href: FB_PAGE, external: true },
               { label: "Ажлын байр", href: JOBS_PAGE, external: true },
             ]}

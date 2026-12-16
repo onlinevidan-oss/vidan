@@ -283,3 +283,48 @@ export async function searchProducts(term: string, limit = 6) {
     sort: "name",
   });
 }
+
+export type PriceListRow = {
+  slug: string;
+  name: string;
+  price: number;
+  inStock: boolean;
+  category: string;
+  categorySort: number;
+};
+
+/**
+ * Брэндүүдийн үнийн жагсаалт — харилцагч дэлгүүрийн хуудас, хэвлэх танилцуулгад.
+ * Багц (is_bundle) орохгүй: тэр нь бүрэлдэхүүн бараанаас бүтдэг, дэлгүүрт
+ * тусдаа бараа биш. Үнэ нь сайтын ОДООГИЙН үнэ (гараар бичсэн жагсаалт
+ * хуучрахаас сэргийлж сангаас шууд уншина).
+ */
+export const getPriceList = cache(async (brandSlugs: readonly string[]): Promise<PriceListRow[]> => {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select(
+      "slug, name_mn, price, stock, category:categories!inner(name_mn, sort_order), brand:brands!inner(slug)",
+    )
+    .eq("is_active", true)
+    .eq("is_bundle", false)
+    .in("brand.slug", [...brandSlugs]);
+  if (error) throw error;
+  return (data ?? [])
+    .map((p) => {
+      const cat = p.category as { name_mn: string; sort_order: number } | null;
+      return {
+        slug: p.slug,
+        name: p.name_mn,
+        price: p.price,
+        inStock: p.stock > 0,
+        category: cat?.name_mn ?? "Бусад",
+        categorySort: cat?.sort_order ?? 999,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.categorySort - b.categorySort ||
+        a.name.localeCompare(b.name, "mn"),
+    );
+});

@@ -22,6 +22,8 @@ export type AdminOrderItem = {
 
 export type AdminOrder = {
   id: string;
+  /** Харилцагч дэлгүүрийн 🏪 тэмдэгт (0069) */
+  user_id: string | null;
   order_number: string;
   total: number;
   status: string;
@@ -70,7 +72,7 @@ function firstImage(product: unknown): string | null {
   return imgs[0]?.url ?? null;
 }
 
-export const ORDER_SELECT = `id, order_number, total, status, payment_status, payment_method, created_at,
+export const ORDER_SELECT = `id, user_id, order_number, total, status, payment_status, payment_method, created_at,
    contact_phone, contact_phone2, courier_entered_at, courier_entered_by_name,
    invoice_due_at, invoice_org_name,
    user:profiles(full_name, phone),
@@ -82,6 +84,7 @@ export function mapOrder(o: any): AdminOrder {
   const addr = one<AddressRow>(o.address);
   return {
     id: o.id,
+    user_id: o.user_id ?? null,
     order_number: o.order_number,
     total: Number(o.total ?? 0),
     status: o.status,

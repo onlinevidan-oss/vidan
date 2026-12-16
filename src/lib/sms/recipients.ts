@@ -52,6 +52,55 @@ export function broadcastRecipients(
 }
 
 /**
+ * Масс SMS-ийн хүрээ (0067) — хөтөлбөрийн 4.3: "Өмнө нь захиалсан
+ * хэрэглэгч, баримт бүртгүүлсэн хэрэглэгчдэд сар бүр SMS".
+ *   all        — бүртгэлтэй бүх хэрэглэгч (0047-оос хойшхи анхдагч)
+ *   all_raffle — бүртгэлтэй + азтан шалгаруулалтад баримт бүртгүүлсэн дугаар
+ *   raffle     — зөвхөн баримт бүртгүүлсэн дугаар
+ */
+export const BROADCAST_AUDIENCES = ["all", "all_raffle", "raffle"] as const;
+export type BroadcastAudience = (typeof BROADCAST_AUDIENCES)[number];
+
+export const AUDIENCE_LABEL: Record<BroadcastAudience, string> = {
+  all: "Бүртгэлтэй хэрэглэгч",
+  all_raffle: "Бүртгэлтэй + баримт бүртгүүлсэн",
+  raffle: "Зөвхөн баримт бүртгүүлсэн",
+};
+
+export function isBroadcastAudience(v: unknown): v is BroadcastAudience {
+  return typeof v === "string" && (BROADCAST_AUDIENCES as readonly string[]).includes(v);
+}
+
+/**
+ * Хүрээний дагуу дугааруудыг нэгтгэнэ. Ажилтныг id-аар (бүртгэлтэй) болон
+ * утсаар (баримт бүртгүүлсэн — тэнд id байхгүй) хасна.
+ */
+export function audienceRecipients(opts: {
+  audience: BroadcastAudience;
+  profiles: { id: string; phone: string | null }[];
+  staffIds: Set<string>;
+  rafflePhones: (string | null)[];
+}): string[] {
+  const out = new Set<string>();
+  if (opts.audience !== "raffle") {
+    for (const p of broadcastRecipients(opts.profiles, opts.staffIds)) out.add(p);
+  }
+  if (opts.audience !== "all") {
+    const staffPhones = new Set<string>();
+    for (const p of opts.profiles) {
+      if (!opts.staffIds.has(p.id)) continue;
+      const v = parseRecipients(p.phone).valid[0];
+      if (v) staffPhones.add(v);
+    }
+    for (const raw of opts.rafflePhones) {
+      const v = parseRecipients(raw).valid;
+      if (v.length === 1 && !staffPhones.has(v[0])) out.add(v[0]);
+    }
+  }
+  return [...out];
+}
+
+/**
  * Кирилл SMS-ийн хэсгийн тоо. CallPro төгсгөлд " VIDAN" (6 тэмдэгт)
  * залгадаг. Нэг хэсэг 70, олон хэсэгтэй бол хэсэг бүр 67 тэмдэгт.
  */

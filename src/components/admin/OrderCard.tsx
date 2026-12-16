@@ -28,8 +28,11 @@ export function OrderCard({
   order: o,
   hrefBase = "/admin/orders",
   enterAction,
+  partnerName,
 }: {
   order: AdminOrder;
+  /** Батлагдсан харилцагч дэлгүүрийн нэр (0069) — байвал "🏪" тэмдэг */
+  partnerName?: string | null;
   /** Жимсний хэсэгт "/admin/fruit/orders" */
   hrefBase?: string;
   enterAction?: ComponentProps<typeof CourierEnterButton>["action"];
@@ -83,6 +86,11 @@ export function OrderCard({
             >
               <span className="h-1.5 w-1.5 rounded-full bg-current" />
               {STATUS_LABEL[o.status as OrderStatus] ?? o.status}
+            </span>
+          )}
+          {partnerName && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f1fc] px-2.5 py-0.5 text-[11px] font-bold text-[#1f5fae]">
+              🏪 {partnerName}
             </span>
           )}
           {o.payment_method && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TopBar } from "@/components/admin/TopBar";
 import { createClient } from "@/lib/supabase/server";
+import { getPartnerNames } from "@/lib/queries/partners";
 import { formatMnt, formatMntCents, formatPhone } from "@/lib/utils";
 import { vatBreakdown } from "@/lib/pricing";
 import { formatUbDateTime } from "@/lib/datetime";
@@ -61,7 +62,11 @@ export default async function AdminOrderDetail({
   } | null;
 
   // Үйл явдал бүрийг хэн хийснийг нэр, эрхтэй нь харуулна
-  const { data: staffList } = await supabase.from("staff").select("id, full_name, role");
+  const [{ data: staffList }, partnerNames] = await Promise.all([
+    supabase.from("staff").select("id, full_name, role"),
+    getPartnerNames(),
+  ]);
+  const partnerName = order.user_id ? (partnerNames.get(order.user_id) ?? null) : null;
   const staffById = new Map((staffList ?? []).map((s) => [s.id, s]));
 
   const events = (order.events as { id: string; event_type: string; description: string | null; created_at: string; created_by: string | null }[]).sort(
@@ -97,6 +102,13 @@ export default async function AdminOrderDetail({
                 enteredBy={order.courier_entered_by_name}
               />
             )}
+            {/* Хөтөлбөр 4.3 — савлахдаа захиалгад хавчуулах хуудас */}
+            <Link
+              href={`/admin/orders/hevleh?ids=${order.id}`}
+              className="rounded-[10px] border-[1.5px] border-ink-200 bg-white px-4 py-2 text-sm font-bold text-ink-700 transition hover:border-brand-500 hover:text-brand-700"
+            >
+              🖨 Хавчуулах хуудас
+            </Link>
             <Link
               href="/admin/orders"
               className="rounded-[10px] border-[1.5px] border-ink-200 bg-white px-4 py-2 text-sm font-bold text-ink-700 transition hover:border-brand-500 hover:text-brand-700"
@@ -229,6 +241,14 @@ export default async function AdminOrderDetail({
                 <h3 className="font-display mb-3 text-sm font-extrabold uppercase tracking-wider text-ink-700">
                   Хэрэглэгч
                 </h3>
+                {partnerName && (
+                  <Link
+                    href="/admin/partners"
+                    className="mb-2 inline-flex items-center gap-1 rounded-full bg-[#e8f1fc] px-2.5 py-0.5 text-xs font-bold text-[#1f5fae] hover:underline"
+                  >
+                    🏪 Харилцагч дэлгүүр · {partnerName}
+                  </Link>
+                )}
                 <div className="font-bold text-ink-900">{userObj.full_name || "—"}</div>
                 {/* Хүргэлтийн утас — захиалга дээр хадгалсан нь тэргүүн эрэмбэтэй.
                     Имэйлээр нэвтэрсэн хэрэглэгчид профайлд утас байхгүй. */}

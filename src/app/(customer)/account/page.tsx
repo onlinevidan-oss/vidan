@@ -6,6 +6,8 @@ import { LoyaltyCard } from "@/components/customer/LoyaltyCard";
 import { ReferralCard } from "@/components/customer/ReferralCard";
 import { fifthOrderView, referralView } from "@/lib/loyalty";
 import { SITE_URL } from "@/lib/seo";
+import { getMyPartner } from "@/lib/queries/partners";
+import { PARTNER_STATUS_LABEL } from "@/lib/partner";
 
 export const metadata = { title: "Миний мэдээлэл", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -18,7 +20,7 @@ export default async function AccountPage() {
 
   if (!user) redirect("/login?next=/account");
 
-  const [{ data: profile }, { data: progress }, { data: vouchers }, { data: referral }] =
+  const [{ data: profile }, { data: progress }, { data: vouchers }, { data: referral }, partner] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -32,6 +34,8 @@ export default async function AccountPage() {
       supabase.rpc("my_vouchers"),
       // Найзаа урих (0059) — код байхгүй бол үүсгэнэ; алдаа гарвал харуулахгүй
       supabase.rpc("my_referral"),
+      // Харилцагч дэлгүүр (0069) — зөвхөн бүртгүүлсэн хүнд карт харагдана
+      getMyPartner(),
     ]);
   const p = Array.isArray(progress) ? progress[0] : null;
   const loyaltyView = fifthOrderView(
@@ -94,6 +98,22 @@ export default async function AccountPage() {
         />
 
         <aside className="space-y-4">
+          {partner && (
+            <Link
+              href="/hariltsagch/burtgel"
+              className="block rounded-2xl border-2 border-brand-600 bg-white p-5 transition hover:bg-cream"
+            >
+              <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
+                Харилцагч дэлгүүр · {PARTNER_STATUS_LABEL[partner.status]}
+              </div>
+              <div className="mt-1 font-display text-lg font-extrabold text-ink-900">
+                🏪 {partner.shop_name}
+              </div>
+              <div className="mt-2 text-sm font-bold text-brand-700">
+                {partner.status === "approved" ? "Энэ сарын шат, урамшуулал →" : "Дэлгэрэнгүй →"}
+              </div>
+            </Link>
+          )}
           <LoyaltyCard view={loyaltyView} vouchers={myVouchers} />
           <ReferralCard view={referralCard} />
 

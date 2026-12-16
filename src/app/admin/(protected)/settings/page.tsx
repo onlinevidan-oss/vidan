@@ -17,21 +17,8 @@ import { SmsSettingsForm } from "@/components/admin/SmsSettingsForm";
 import { SmsBroadcastPanel, type BroadcastRow } from "@/components/admin/SmsBroadcastPanel";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { broadcastRecipients } from "@/lib/sms/recipients";
+import { audienceCounts } from "@/lib/sms/broadcast-audience";
 import { ubDateKey } from "@/lib/datetime";
-
-/** Масс SMS-ийн хүлээн авагчийн тоо — cron-ийн тоолдогтой ижил дүрмээр */
-async function broadcastRecipientCount(): Promise<number> {
-  const admin = createAdminClient();
-  const profiles: { id: string; phone: string | null }[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data } = await admin.from("profiles").select("id, phone").range(from, from + 999);
-    profiles.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
-  const { data: staff } = await admin.from("staff").select("id");
-  return broadcastRecipients(profiles, new Set((staff ?? []).map((s) => s.id))).length;
-}
 
 export const metadata = { title: "Тохиргоо | VIDAN Backoffice" };
 
@@ -58,10 +45,12 @@ export default async function AdminSettings() {
     getSmsSettings(),
     supabase
       .from("sms_broadcasts")
-      .select("id, text, send_at, status, recipients, sent, failed")
+      // "*" — audience (0067) санд ороогүй үед ч хуудас эвдрэхгүй
+      .select("*")
       .order("send_at", { ascending: false })
       .limit(20),
-    broadcastRecipientCount(),
+    // Масс SMS-ийн хүлээн авагчийн тоо — cron-той ижил дүрмээр (broadcast-audience.ts)
+    audienceCounts(createAdminClient()),
     getLoyaltyAdminData(),
   ]);
 
@@ -112,8 +101,8 @@ export default async function AdminSettings() {
           📣 Масс SMS
         </h2>
         <p className="mb-5 text-xs text-ink-500">
-          Бүртгэлтэй бүх дугаар руу хуваарьт цагт. Холбоос оруулахгүй — CallPro
-          баталгаажаагүй холбоостой SMS-ийг татгалздаг
+          Бүртгэлтэй хэрэглэгч ба/эсвэл баримт бүртгүүлсэн дугаар руу хуваарьт цагт.
+          Холбоос оруулахгүй — CallPro баталгаажаагүй холбоостой SMS-ийг татгалздаг
         </p>
         <SmsBroadcastPanel
           rows={(broadcasts.data ?? []) as BroadcastRow[]}
